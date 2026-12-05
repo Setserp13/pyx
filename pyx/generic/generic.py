@@ -1,3 +1,5 @@
+import copy
+
 def is_index(key):
 	return key.lstrip('-').isdigit()
 
