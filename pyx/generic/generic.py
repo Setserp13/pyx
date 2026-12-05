@@ -57,7 +57,7 @@ class Element:
 		obj.attrib = {}
 
 		for k, v in kwargs.items():
-			setattr(obj, k, v)
+			setattr(obj, k, copy.deepcopy(v))	#v)
 
 		return obj
 
