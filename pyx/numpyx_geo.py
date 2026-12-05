@@ -570,7 +570,7 @@ class point(np.ndarray, shape):
 			return
 
 		for k, v in getattr(obj, "__dict__", {}).items():
-			setattr(self, k, v)
+			setattr(self, k, copy.deepcopy(v))	#v)
 
 	@property
 	def dim(self): return self.shape[0]
