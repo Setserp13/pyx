@@ -462,7 +462,7 @@ def from_svg(obj, asnode=False):
 
 def page_rect(obj):
 	viewBox = obj.get('viewBox')
-	return geo.rect2(0, 0, *get(obj, float, 'width', 'height')) if viewBox is None else geo.rect2(*[float(x) for x in viewBox.split(' ')])
+	return geo.rect2(0, 0, *getas(obj, float, 'width', 'height')) if viewBox is None else geo.rect2(*[float(x) for x in viewBox.split(' ')])
 
 def set_page_size(svg, size):
 	set(svg, viewBox=f"0 0 {size[0]} {size[1]}", width=size[0], height=size[1])	
