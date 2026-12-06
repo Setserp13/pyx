@@ -336,7 +336,7 @@ class Scene:
 	
 		return output_dir
 
-	def render_video(scene, output='animation.mp4', transparent=False, codec=None):
+	def render_video(scene, output='animation.mp4', transparent=None, codec=None):
 		transparent = scene.transparent if transparent is None else transparent
 		if output is None:
 			output = 'animation.mov' if transparent else 'animation.mp4'
