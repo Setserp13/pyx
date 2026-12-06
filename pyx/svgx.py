@@ -464,8 +464,16 @@ def page_rect(obj):
 	viewBox = obj.get('viewBox')
 	return geo.rect2(0, 0, *getas(obj, float, 'width', 'height')) if viewBox is None else geo.rect2(*[float(x) for x in viewBox.split(' ')])
 
-def set_page_size(svg, size):
-	set(svg, viewBox=f"0 0 {size[0]} {size[1]}", width=size[0], height=size[1])	
+#def set_page_size(svg, size):
+#	set(svg, viewBox=f"0 0 {size[0]} {size[1]}", width=size[0], height=size[1])	
+
+def set_viewbox(root, rect):	#Set SVG viewBox and dimensions
+	root.set("viewBox", f"{rect.min[0]} {rect.min[1]} {rect.size[0]} {rect.size[1]}")
+
+	root.set("width", str(rect.size[0]))
+	root.set("height", str(rect.size[1]))
+
+
 
 def rotate_page(svg, angle=90):	#angle is in degree
 	page_size = page_rect(svg).size
