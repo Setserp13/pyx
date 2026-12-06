@@ -61,6 +61,8 @@ def getas(obj, type, *keys): return [type(obj.get(x)) for x in keys]
 	for k in kwargs:
 		obj.set(k, str(kwargs[k]))"""
 
+def tag(element): return etree.QName(element).localname
+
 #def localname(tag): return tag.split('}')[-1] if '}' in tag else tag
 
 def find_tags(root, *tags): return findall(root, lambda x: etree.QName(x.tag).localname in tags)	#localname(x.tag) in tags)
