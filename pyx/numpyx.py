@@ -8,6 +8,10 @@ from pyx.collectionsx import List as ls
 import random
 from itertools import permutations, product
 
+def rescale(array, min_value=0, max_value=1):	#Rescaling (min-max normalization)	Feature scaling
+	array = np.asarray(array, dtype=float)
+	return (array - array.min()) / (array.max() - array.min()) * (max_value - min_value) + min_value
+
 def cartesian_product(arrays, swizzle=None):
 	arrays = [np.asarray(a) for a in arrays]
 
