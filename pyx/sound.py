@@ -364,19 +364,53 @@ def periodic_wave(
 
 
 
+
 def overlay(audio1, audio2, start_time=0):
-	assert audio1.sr == audio2.sr, 'Sample rates must match'
+	assert audio1.sr == audio2.sr, "Sample rates must match"
 
+	a = np.asarray(audio1)
+	b = np.asarray(audio2)
+
+	# Ensure both arrays have a channel dimension
+	if a.ndim == 1:
+		a = a[:, np.newaxis]
+
+	if b.ndim == 1:
+		b = b[:, np.newaxis]
+
+	# Match channel count
+	channels = max(a.shape[1], b.shape[1])
+
+	if a.shape[1] == 1 and channels > 1:
+		a = np.repeat(a, channels, axis=1)
+
+	if b.shape[1] == 1 and channels > 1:
+		b = np.repeat(b, channels, axis=1)
+
+	if a.shape[1] != b.shape[1]:
+		raise ValueError("Incompatible audio channel counts")
+
+	# Calculate positions
 	start = int(start_time * audio1.sr)
-	end = max(len(audio1), start + len(audio2))
+	end = max(len(a), start + len(b))
 
-	shape = (end,) + audio1.shape[1:]
-	result = np.zeros(shape, dtype=np.result_type(audio1, audio2, np.float32))
+	# Create result
+	shape = (end, channels)
 
-	result[:len(audio1)] += audio1
-	result[start:start + len(audio2)] += audio2
+	result = np.zeros(
+		shape,
+		dtype=np.result_type(a, b, np.float32)
+	)
+
+	result[:len(a)] += a
+	result[start:start + len(b)] += b
+
+	# Restore mono if both inputs were mono
+	if np.asarray(audio1).ndim == 1 and np.asarray(audio2).ndim == 1:
+		result = result[:, 0]
 
 	return audio(result, sr=audio1.sr)
+
 
 class audio_clip(Interval):
 	def __init__(self, media, start=0, media_start=0, duration=None):
