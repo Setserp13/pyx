@@ -507,7 +507,7 @@ def remove_silence(audio, threshold=-40, frame_size=0.01):
 	regions = detect_non_silence(audio, threshold=threshold, frame_size=frame_size)
 
 	if not regions:
-		return sd.audio(np.empty((0,) + audio.shape[1:], dtype=audio.dtype), audio.sr)
+		return audio(np.empty((0,) + audio.shape[1:], dtype=audio.dtype), audio.sr)
 
 	parts = [
 		np.asarray(audio)[
@@ -516,7 +516,7 @@ def remove_silence(audio, threshold=-40, frame_size=0.01):
 		for start, end in regions
 	]
 
-	return sd.audio(np.concatenate(parts, axis=0), audio.sr)
+	return audio(np.concatenate(parts, axis=0), audio.sr)
 
 
 
