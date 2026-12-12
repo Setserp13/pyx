@@ -460,3 +460,72 @@ class audio_track:
 			result = overlay(result, clip.segment, start_time=clip.start)
 
 		return result
+
+
+
+
+def detect_regions(audio, threshold=-40, frame_size=0.01, silence=True):
+	samples = np.asarray(audio)
+
+	if samples.ndim > 1:
+		samples = np.mean(samples, axis=1)
+
+	frame_samples = int(audio.sr * frame_size)
+	frames = [
+		samples[i:i + frame_samples]
+		for i in range(0, len(samples), frame_samples)
+	]
+
+	rms = np.array([
+		np.sqrt(np.mean(frame ** 2))
+		for frame in frames
+	])
+	db = 20 * np.log10(np.maximum(rms, 1e-10))
+
+	mask = db <= threshold
+
+	if not silence:
+		mask = ~mask
+
+	changes = np.diff(np.r_[False, mask, False].astype(int))
+	starts = np.where(changes == 1)[0]
+	ends = np.where(changes == -1)[0]
+
+	return [
+		(start * frame_samples / audio.sr,
+		 min(end * frame_samples, len(samples)) / audio.sr)
+		for start, end in zip(starts, ends)
+	]
+
+def detect_silence(audio, **kwargs):
+	return detect_regions(audio, silence=True, **kwargs)
+
+def detect_non_silence(audio, **kwargs):
+	return detect_regions(audio, silence=False, **kwargs)
+
+def remove_silence(audio, threshold=-40, frame_size=0.01):
+	regions = detect_non_silence(audio, threshold=threshold, frame_size=frame_size)
+
+	if not regions:
+		return sd.audio(np.empty((0,) + audio.shape[1:], dtype=audio.dtype), audio.sr)
+
+	parts = [
+		np.asarray(audio)[
+			int(start * audio.sr):int(end * audio.sr)
+		]
+		for start, end in regions
+	]
+
+	return sd.audio(np.concatenate(parts, axis=0), audio.sr)
+
+
+
+
+
+
+
+
+
+
+
+
