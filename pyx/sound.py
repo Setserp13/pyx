@@ -503,20 +503,20 @@ def detect_silence(audio, **kwargs):
 def detect_non_silence(audio, **kwargs):
 	return detect_regions(audio, silence=False, **kwargs)
 
-def remove_silence(audio, threshold=-40, frame_size=0.01):
-	regions = detect_non_silence(audio, threshold=threshold, frame_size=frame_size)
+def remove_silence(self, threshold=-40, frame_size=0.01):
+	regions = detect_non_silence(self, threshold=threshold, frame_size=frame_size)
 
 	if not regions:
-		return audio(np.empty((0,) + audio.shape[1:], dtype=audio.dtype), audio.sr)
+		return audio(np.empty((0,) + self.shape[1:], dtype=self.dtype), self.sr)
 
 	parts = [
-		np.asarray(audio)[
-			int(start * audio.sr):int(end * audio.sr)
+		np.asarray(self)[
+			int(start * self.sr):int(end * self.sr)
 		]
 		for start, end in regions
 	]
 
-	return audio(np.concatenate(parts, axis=0), audio.sr)
+	return audio(np.concatenate(parts, axis=0), self.sr)
 
 
 
