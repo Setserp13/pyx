@@ -8,9 +8,9 @@ from pyx.collectionsx import merge_where
 import pyx.generic.generic as generic
 from pyx.mat.transform import Node2D
 import copy
+import pyx.font as ft
 
 from pyx.array_utility import find
-from matplotlib.font_manager import fontManager
 
 IMAGE_FORMATS = [
 	"avif",
@@ -27,8 +27,6 @@ IMAGE_FORMATS = [
 	"tiff",
 	"webp",
 ]
-
-def find_font(name): return find(fontManager.ttflist, lambda x: x.name == name)
 
 def extract_frames(anim):	#anim is a path or an Image
 	return [ x.copy().convert("RGBA") for x in ImageSequence.Iterator(Image.open(anim) if isinstance(anim, str) else anim) ]
@@ -59,26 +57,23 @@ def slice_by_cell_count(img, cell_count): return slice_by_cell_size(img, np.arra
 
 def slice_by_cell_size(img, cell_size): return sprites(img, geo.rect2(0,0,*img.size).slice_by_cell_size(np.array(cell_size)))
 
-def getsize(lines, font, font_size, leading=0):
-	width = max(get_size(line, font, font_size)[0] for line in lines)
-	height = sum(get_size(line, font, font_size)[1] for line in lines) + leading * (len(lines) - 1)
+def getsize(lines, font_path, font_size, leading=0):
+	width = max(get_size(line, font_path, font_size)[0] for line in lines)
+	height = sum(get_size(line, font_path, font_size)[1] for line in lines) + leading * (len(lines) - 1)
 	return width, height
 
 
 
 
-def get_size(text, font_name, font_size):
-	font_name = font_name.strip("'\"")
-	font = find_font(font_name)
+def get_size(text, font_path, font_size):
 	try:
-		fname = font.fname
-		image_font = ImageFont.truetype(fname, font_size)
+		image_font = ImageFont.truetype(font_path, font_size)
 		temp_image = Image.new("RGB", (1, 1))
 		draw = ImageDraw.Draw(temp_image)
 		bbox = draw.textbbox((0, 0), text, font=image_font)
 		return np.array([bbox[2] - bbox[0], bbox[3] - bbox[1]])
 	except:
-		print(f'cannot open resource: {font_name} {font}')
+		print(f'cannot open resource: {font_path}')
 		return np.array([len(text), 1.]) * font_size
 
 from pyx.srt import wrap_text
@@ -295,9 +290,11 @@ class image(geo.rect_like):
 	def apply_matrix(self, matrix): return geo.rect(self.min, self.size).corners.apply_matrix(matrix)
 
 class tspan(geo.rect_like):
-	def __init__(self, inner_text, position, font='arial.ttf', font_size=12, pivot=np.ones(2) * 0.5):
+	def __init__(self, inner_text, position, font='Arial', font_size=12, pivot=np.ones(2) * 0.5):
 		self.inner_text = str(inner_text)
 		self.position = position
+		if isinstance(font, str):
+			font = FontManager.get(font)
 		self.font = font
 		self.font_size = font_size
 		self.pivot = pivot
