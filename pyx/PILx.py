@@ -57,15 +57,16 @@ def slice_by_cell_count(img, cell_count): return slice_by_cell_size(img, np.arra
 
 def slice_by_cell_size(img, cell_size): return sprites(img, geo.rect2(0,0,*img.size).slice_by_cell_size(np.array(cell_size)))
 
-def getsize(lines, font_path, font_size, leading=0):
-	width = max(get_size(line, font_path, font_size)[0] for line in lines)
-	height = sum(get_size(line, font_path, font_size)[1] for line in lines) + leading * (len(lines) - 1)
+def getsize(lines, font, font_size, leading=0):
+	width = max(get_size(line, font, font_size)[0] for line in lines)
+	height = sum(get_size(line, font, font_size)[1] for line in lines) + leading * (len(lines) - 1)
 	return width, height
 
 
 
 
-def get_size(text, font_path, font_size):
+def get_size(text, font, font_size):
+	font_path = font.path
 	try:
 		image_font = ImageFont.truetype(font_path, font_size)
 		temp_image = Image.new("RGB", (1, 1))
