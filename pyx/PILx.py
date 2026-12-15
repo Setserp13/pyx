@@ -294,7 +294,7 @@ class tspan(geo.rect_like):
 		self.inner_text = str(inner_text)
 		self.position = position
 		if isinstance(font, str):
-			font = FontManager.get(font)
+			font = ft.FontManager.get(font)
 		self.font = font
 		self.font_size = font_size
 		self.pivot = pivot
