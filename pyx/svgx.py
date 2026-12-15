@@ -723,8 +723,7 @@ def tspan_to_svg(obj, **kwargs): #In SVG, the y attribute of a <text> element re
 	return  lxmlx.element('tspan', text=obj.inner_text, x=obj.aabb.min[0], y=obj.aabb.max[1], **{"font-family": osx.filename(obj.font), "font-size": obj.font_size}, **kwargs)
 
 def text_to_svg(obj, **kwargs): #In SVG, the y attribute of a <text> element refers to the baseline of the text
-	#g = lxmlx.element('text', x=obj.aabb.min[0], y=obj.aabb.max[1], **{"font-family": osx.filename(obj.font), "font-size": obj.font_size}, **kwargs)
-	g = lxmlx.element('text', **{"font-family": osx.filename(obj.font), "font-size": obj.font_size}, **kwargs)
+	g = lxmlx.element('text', **{"font-family": obj.font.family, "font-size": obj.font_size}, **kwargs)
 	for x in obj.lines:
 		g.append(x.to_svg())
 	#print(g)
