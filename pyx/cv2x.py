@@ -483,7 +483,7 @@ def draw_text(self, image):
 	if not text:
 		return
 
-	font = ImageFont.truetype(self.font, int(self.font_size))
+	font = ImageFont.truetype(self.font.path, int(self.font_size))
 
 	lines = text.split('\n')
 	line_spacing = getattr(self, 'line_spacing', 4)
