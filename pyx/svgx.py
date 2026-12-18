@@ -747,14 +747,15 @@ import pyx.generic.generic as generic
 #serialize
 def get_attrib(obj):
 	attrib = copy.deepcopy(getattr(obj, 'attrib', {}))
-
+	attrib = {k.replace('_', '-'): str(v) for k, v in attrib.items()}
+	
 	xform = attrib.get('transform')
 	if xform is not None and xform.dim == 2:
 		attrib['transform'] = transform_to_svg(xform.astype(Node2D))
 
 	for key, value in list(attrib.items()):
 		if isinstance(value, Color):
-			attrib[key + '_opacity'] = value.a
+			attrib[key.replace('-color', '') + '-opacity'] = value.a
 			value = value.hex[:-2]
 
 		id = generic.get(value, 'attrib/id')
@@ -771,7 +772,7 @@ def get_attrib(obj):
 
 		attrib[key] = value
 
-	return {k.replace('_', '-'): str(v) for k, v in attrib.items()}
+	return attrib
 
 """def get_attrib(obj):
 	attrib = copy.deepcopy(getattr(obj, 'attrib', {}))
