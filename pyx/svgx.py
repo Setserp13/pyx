@@ -745,25 +745,27 @@ def transform_to_svg(obj):	#order matters
 import pyx.generic.generic as generic
 
 def get_attrib(obj):
-	attrib = copy.deepcopy(getattr(obj, "attrib", {}))
-	for k in ['fill', 'stroke']:
-		if k in attrib:
-			if isinstance(attrib[k], Color):
-				attrib[k + '-opacity'] = attrib[k].a
-				attrib[k] = attrib[k].hex[:-2]
+	attrib = copy.deepcopy(getattr(obj, 'attrib', {}))
+
+	for k in ('fill', 'stroke'):
+		if isinstance(attrib.get(k), Color):
+			color = attrib[k]
+			attrib[f'{k}-opacity'] = color.a
+			attrib[k] = color.hex[:-2]
 
 	xform = attrib.get('transform')
 	if xform is not None and xform.dim == 2:
 		attrib['transform'] = transform_to_svg(xform.astype(Node2D))
 
-	for k in attrib:
-		if hasattr(attrib[k], "to_svg"):
-			attrib[k] = attrib[k].to_svg()
-
-		value = attrib[k]
+	for k, value in attrib.items():
 		id = generic.get(value, 'attrib/id')
+
 		if id is not None:
 			attrib[k] = f'url(#{id})'
+
+		elif hasattr(value, 'to_svg'):
+			attrib[k] = value.to_svg()
+
 	return attrib
 
 geo.polybezier.to_svg = lambda self: path(self.d(), **get_attrib(self))
