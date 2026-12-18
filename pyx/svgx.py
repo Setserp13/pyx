@@ -742,6 +742,7 @@ def transform_to_svg(obj):	#order matters
 	)
 
 #Node2D.to_svg = lambda self: transform_to_svg(self)
+import pyx.generic.generic as generic
 
 def get_attrib(obj):
 	attrib = copy.deepcopy(getattr(obj, "attrib", {}))
@@ -758,6 +759,11 @@ def get_attrib(obj):
 	for k in attrib:
 		if hasattr(attrib[k], "to_svg"):
 			attrib[k] = attrib[k].to_svg()
+
+		value = attrib[k]
+		id = generic.get(value, 'attrib/id')
+		if id is not None:
+			attrib[k] = f'url(#{id})'
 	return attrib
 
 geo.polybezier.to_svg = lambda self: path(self.d(), **get_attrib(self))
