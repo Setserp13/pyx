@@ -752,7 +752,7 @@ def get_attrib(obj):
 	if xform is not None and xform.dim == 2:
 		attrib['transform'] = transform_to_svg(xform.astype(Node2D))
 
-	for key, value in attrib.items():
+	for key, value in list(attrib.items()):
 		if isinstance(value, Color):
 			attrib[key + '_opacity'] = value.a
 			value = value.hex[:-2]
