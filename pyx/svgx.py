@@ -747,7 +747,7 @@ import pyx.generic.generic as generic
 #serialize
 def get_attrib(obj):
 	attrib = copy.deepcopy(getattr(obj, 'attrib', {}))
-	attrib = {k.replace('_', '-'): str(v) for k, v in attrib.items()}
+	attrib = {k.replace('_', '-'): v for k, v in attrib.items()}
 	
 	xform = attrib.get('transform')
 	if xform is not None and xform.dim == 2:
