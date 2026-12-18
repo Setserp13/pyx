@@ -748,6 +748,34 @@ import pyx.generic.generic as generic
 def get_attrib(obj):
 	attrib = copy.deepcopy(getattr(obj, 'attrib', {}))
 
+	xform = attrib.get('transform')
+	if xform is not None and xform.dim == 2:
+		attrib['transform'] = transform_to_svg(xform.astype(Node2D))
+
+	for key, value in attrib.items():
+		if isinstance(value, Color):
+			attrib[key + '_opacity'] = value.a
+			value = value.hex[:-2]
+
+		id = generic.get(value, 'attrib/id')
+
+		if id is not None:
+			value = f'url(#{id})'
+		elif hasattr(value, 'to_svg'):
+			value = value.to_svg()
+
+		if isinstance(value, (tuple, list)):
+			value = ' '.join(map(str, value))
+		elif isinstance(value, bool):
+			value = str(value).lower()
+
+		attrib[key] = value
+
+	return {k.replace('_', '-'): str(v) for k, v in attrib.items()}
+
+"""def get_attrib(obj):
+	attrib = copy.deepcopy(getattr(obj, 'attrib', {}))
+
 	for key in ('fill', 'stroke'):
 		value = attrib.get(key)
 
@@ -769,7 +797,7 @@ def get_attrib(obj):
 		elif hasattr(value, 'to_svg'):
 			attrib[key] = value.to_svg()
 
-	return attrib
+	return attrib"""
 
 
 
