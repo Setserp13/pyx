@@ -3,6 +3,19 @@ import random
 import numpy as np
 from pyx.array_utility import find_index
 
+def escape(value, sep=','):
+	value = str(value)
+	if any(c in value for c in (sep, '"', '\n', '\r')):
+		return '"' + value.replace('"', '""') + '"'
+	return value
+
+
+def dsv(arr, sep=',', end='\n', fmt=None):
+	if fmt is None:
+		fmt = lambda v: escape(v, sep)
+
+	return end.join(sep.join(fmt(v) for v in row) for row in arr)
+
 class distinct_list(list):
 	def append(self, item):
 		if item not in self:
