@@ -78,13 +78,13 @@ def distinct(list):
 			result.append(item)
 	return result
 
-def sv(arr, separator=',', quote=''): #separated value
+"""def sv(arr, separator=',', quote=''): #separated value
 	result = ''
 	for i in range(len(arr)):
 		if i > 0:
 			result += separator
 		result += quote + str(arr[i]) + quote
-	return result
+	return result"""
 
 #both a and b are array like with the same size
 def operate(a, b, func):
