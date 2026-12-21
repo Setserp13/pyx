@@ -81,12 +81,37 @@ class Dict:
 	def get(dct, key, dflt_value=None): return dct[key] if key in dct else dflt_value
 
 class List(list):
+	
 	def get(self, index, default=None):
 		try:
 			return self[index]
 		except IndexError:
 			return default
 
+	def getall(self, indices, default=None):
+		return [self.get(i, default) for i in indices]
+
+	def index(self, predicate):
+		return next((i for i, v in enumerate(self) if predicate(v)), -1)
+
+	def lastindex(self, predicate):
+		return next((i for i in range(len(self)-1, -1, -1) if predicate(self[i])), -1)
+
+	def indices(self, predicate):
+		return [i for i, v in enumerate(self) if predicate(v)]
+
+	def find(self, predicate, default=None):
+		return self.get(self.index(predicate), default)
+
+	def findlast(self, predicate, default=None):
+		return self.get(self.lastindex(predicate), default)
+
+	def findall(self, predicate):
+		return self[self.indices(predicate)]
+
+
+
+	
 	@staticmethod
 	def items(arr, indices):
 		if isinstance(arr, dict):
