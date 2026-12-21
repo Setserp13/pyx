@@ -34,7 +34,7 @@ def resize(array, new_size, default_value=None):
 
 def in_range(array, index): return index > -1 and index < len(array)
 
-def find_index(array, match):
+"""def find_index(array, match):
 	for i, x in enumerate(array):
 		if call(match, x, i):
 			return i
@@ -49,7 +49,7 @@ def find_last_index(array, match):
 def find(array, match):
 	index = find_index(array, match)
 	if index > -1:
-		return array[index]
+		return array[index]"""
 
 def exists(array, item): return find(array, lambda x: x == item) is not None
 
