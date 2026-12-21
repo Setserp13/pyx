@@ -2,7 +2,7 @@ from numbers import Integral, Number
 import numpy as np
 import pyx.numpyx as npx
 import pyx.mat.mat as mat
-from pyx.array_utility import find_indices
+#from pyx.array_utility import find_indices
 import pyx.collectionsx as cl
 from pyx.collectionsx import flatten, List, lshift, graph
 import math
@@ -3012,10 +3012,10 @@ def similar(A: np.ndarray, B: np.ndarray, tol=1e-6) -> bool:
 
 
 def findall_at_distance(point, others, dist, tol=1e-6, metric=lambda x, y: np.linalg.norm(x - y), mask=None):
-	return find_indices(others, lambda x: abs(metric(point, x) - dist) < tol, mask=mask)
+	return List(others).find_indices(lambda x: abs(metric(point, x) - dist) < tol, mask=mask)
 
 def findall_in_distance(point, others, dist, tol=1e-6, metric=lambda x, y: np.linalg.norm(x - y), mask=None):
-	return find_indices(others, lambda x: metric(point, x) <= dist + tol, mask=mask)
+	return List(others).find_indices(lambda x: metric(point, x) <= dist + tol, mask=mask)
 
 
 
