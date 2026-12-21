@@ -1,4 +1,5 @@
-from pyx.array_utility import index_of
+#from pyx.array_utility import index_of
+from pyx.collectionsx import List
 from pyx.generic.generic import Element
 
 class Node(Element):
@@ -34,7 +35,7 @@ class Node(Element):
 	@property
 	def sibling_index(self):
 		if self.parent != None:
-			return index_of(self.parent.children, self)
+			return List(self.parent.children).index_of(self)
 		return 0
 
 	@property
