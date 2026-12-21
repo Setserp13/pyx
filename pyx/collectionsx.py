@@ -80,7 +80,13 @@ class Dict:
 	def items(dct, keys): return { x: dct[x] for x in keys if x in dct } #also works with list and tuple
 	def get(dct, key, dflt_value=None): return dct[key] if key in dct else dflt_value
 
-class List:
+class List(list):
+	def get(self, index, default=None):
+		try:
+			return self[index]
+		except IndexError:
+			return default
+
 	@staticmethod
 	def items(arr, indices):
 		if isinstance(arr, dict):
