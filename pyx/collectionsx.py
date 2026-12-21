@@ -109,7 +109,17 @@ class List(list):
 	def findall(self, predicate):
 		return self[self.indices(predicate)]
 
-
+	def indexof(self, value):
+		return next((i for i, v in enumerate(self) if v == value), -1)
+	
+	def lastindexof(self, value):
+		return next((i for i in range(len(self)-1, -1, -1) if self[i] == value), -1)
+	
+	def indicesof(self, value):
+		return [i for i, v in enumerate(self) if v == value]
+	
+	def exists(self, value):
+		return value in self
 
 	
 	@staticmethod
