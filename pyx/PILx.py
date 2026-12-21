@@ -10,7 +10,6 @@ from pyx.mat.transform import Node2D
 import copy
 import pyx.font as ft
 
-from pyx.array_utility import find
 
 IMAGE_FORMATS = [
 	"avif",
