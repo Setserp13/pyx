@@ -255,7 +255,7 @@ def findall(items, predicate, include_self=False, types=CONTAINER_TYPES):
 
 
 
-class graph(List):	#list):
+"""class graph(List):	#list):
 	def __init__(self, *args):
 		super().__init__(args)
 		self.adjacency = [[] for _ in range(len(args))]
@@ -323,7 +323,130 @@ class graph(List):	#list):
 	#def edges_at(self, i): return [{i, j} for j in self.adjacency[i]]
 	def arrows(self): return flatten([self.arrows_from(i) for i in range(len(self))])
 	def edges(self): return list({tuple(sorted(e)) for e in self.arrows()})
-	def get_edges(self): return [[self[i], self[j]] for i, j in self.edges()]
+	def get_edges(self): return [[self[i], self[j]] for i, j in self.edges()]"""
+
+class graph(List):
+	def __init__(self, *args):
+		super().__init__(args)
+		self.adjacency = [[] for _ in args]
+
+	# --- Vertex management ---
+
+	def append(self, item):
+		super().append(item)
+		self.adjacency.append([])
+
+	def extend(self, items):
+		for x in items:
+			self.append(x)
+
+	def insert(self, index, item):
+		index = max(0, min(index, len(self)))
+
+		super().insert(index, item)
+		self.adjacency.insert(index, [])
+
+		for adj in self.adjacency:
+			adj[:] = [j if j < index else j + 1 for j in adj]
+
+	def remove_at(self, index):
+		index %= len(self)
+
+		item = super().pop(index)
+		self.adjacency.pop(index)
+
+		for adj in self.adjacency:
+			adj[:] = [j - 1 if j > index else j for j in adj if j != index]
+
+		return item
+
+	def pop(self, index=-1):
+		return self.remove_at(index)
+
+	def remove(self, item):
+		index = list.index(self, item)
+		return self.remove_at(index)
+
+	def clear(self):
+		super().clear()
+		self.adjacency.clear()
+
+	# --- Connections ---
+
+	def add_arrow(self, i, j):
+		if j not in self.adjacency[i]:
+			self.adjacency[i].append(j)
+
+	def add_edge(self, i, j):
+		self.add_arrow(i, j)
+		self.add_arrow(j, i)
+
+	def add_arrows(self, args):
+		for x in args:
+			self.add_arrow(*x)
+
+	def add_edges(self, args):
+		for x in args:
+			self.add_edge(*x)
+
+	# --- Neighbors ---
+
+	def neighbors_at(self, i):
+		return List(self[j] for j in self.adjacency[i])
+
+	def neighbors(self, item):
+		if item in self:
+			return self.neighbors_at(list.index(self, item))
+		return List()
+
+	# --- Traversal ---
+
+	def spanning_tree(self, start=0):
+		n = len(self)
+		visited = [False] * n
+		tree = graph(*self)
+
+		def dfs(u):
+			visited[u] = True
+
+			for v in self.adjacency[u]:
+				if not visited[v]:
+					tree.add_arrow(u, v)
+					dfs(v)
+
+		dfs(start)
+		return tree
+
+	# --- Edge information ---
+
+	def arrows_from(self, i):
+		return [(i, j) for j in self.adjacency[i]]
+
+	def arrows(self):
+		return [
+			(i, j)
+			for i, adj in enumerate(self.adjacency)
+			for j in adj
+		]
+
+	def edges(self):
+		return list({
+			(min(i, j), max(i, j))
+			for i, j in self.arrows()
+		})
+
+	def get_edges(self):
+		return [[self[i], self[j]] for i, j in self.edges()]
+
+
+
+
+
+
+
+
+
+
 
 def list_equal(a, b, equal=np.array_equal):
 	return all(equal(a[i], b[i]) for i in range(len(a))) if len(a) == len(b) else False
