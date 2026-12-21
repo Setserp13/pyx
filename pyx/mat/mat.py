@@ -5,7 +5,7 @@ from numbers import Number
 import numpy as np
 import random
 import math
-from pyx.array_utility import index_of
+#from pyx.array_utility import index_of
 from functools import reduce
 
 def hyperop(a, n, b): #a[n]b = a[n-1](a[n](b-1)), n>=1 #Hyperoperation
