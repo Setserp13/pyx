@@ -49,7 +49,7 @@ def find_last_index(array, match):
 def find(array, match):
 	index = find_index(array, match)
 	if index > -1:
-		return array[index]"""
+		return array[index]
 
 def exists(array, item): return find(array, lambda x: x == item) is not None
 
@@ -69,7 +69,7 @@ def index_of(array, item): return find_index(array, lambda x: x == item)
 
 def last_index_of(array, item): return find_last_index(array, lambda x: x == item)
 
-def indices_of(array, item): return find_indices(array, lambda x: x == item)
+def indices_of(array, item): return find_indices(array, lambda x: x == item)"""
 
 def distinct(list):
 	result = []
@@ -93,7 +93,7 @@ def operate(a, b, func):
 		result.append(func(a[i], b[i]))
 	return result
 
-def concat(a, b): return operate(a, b, lambda x, y: str(x) + str(y))
+#def concat(a, b): return operate(a, b, lambda x, y: str(x) + str(y))
 
 def reduce(arr, reducer, initialValue = None):
 	if len(arr) == 0:
