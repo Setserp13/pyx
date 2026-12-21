@@ -106,10 +106,10 @@ class List(list):
 		return [i for i, v in enumerate(self) if predicate(v)]
 
 	def find(self, predicate, default=None):
-		return List.get(self, self.index(predicate), default)
+		return self.get(self.index(predicate), default)
 
 	def findlast(self, predicate, default=None):
-		return List.get(self, self.lastindex(predicate), default)
+		return self.get(self.lastindex(predicate), default)
 
 	def findall(self, predicate):
 		return self[self.indices(predicate)]
