@@ -76,6 +76,11 @@ def to_str(x):	#Works for: lists, dicts and nested combinations (dicts inside li
 	else:
 		return str(x)
 
+
+def call(func, *args):
+	return func(*args[:func.__code__.co_argcount])
+
+
 class Dict:
 	def items(dct, keys): return { x: dct[x] for x in keys if x in dct } #also works with list and tuple
 	def get(dct, key, dflt_value=None): return dct[key] if key in dct else dflt_value
@@ -101,10 +106,10 @@ class List(list):
 		return [i for i, v in enumerate(self) if predicate(v)]
 
 	def find(self, predicate, default=None):
-		return self.get(self.index(predicate), default)
+		return List.get(self, self.index(predicate), default)
 
 	def findlast(self, predicate, default=None):
-		return self.get(self.lastindex(predicate), default)
+		return List.get(self, self.lastindex(predicate), default)
 
 	def findall(self, predicate):
 		return self[self.indices(predicate)]
@@ -126,6 +131,13 @@ class List(list):
 		self[i] = self[j]
 		self[j] = temp
 		return self
+
+	def map(array, func):
+		return [call(func, x, i) for i, x in enumerate(array)]
+	
+	def foreach(array, func):
+		for i, x in enumerate(array):
+			call(func, x, i)
 	
 	"""@staticmethod
 	def items(arr, indices):
