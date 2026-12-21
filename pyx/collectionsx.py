@@ -1,7 +1,7 @@
 import copy
 import random
 import numpy as np
-from pyx.array_utility import find_index
+#from pyx.array_utility import find_index
 
 def escape(value, sep=','):
 	value = str(value)
@@ -93,34 +93,34 @@ class List(list):
 		except IndexError:
 			return default
 
-	def getall(self, indices, default=None):
+	def get_all(self, indices, default=None):
 		return [self.get(i, default) for i in indices]
 
-	def index(self, predicate):
+	def find_index(self, predicate):
 		return next((i for i, v in enumerate(self) if predicate(v)), -1)
 
-	def lastindex(self, predicate):
+	def find_last_index(self, predicate):
 		return next((i for i in range(len(self)-1, -1, -1) if predicate(self[i])), -1)
 
-	def indices(self, predicate):
+	def find_indices(self, predicate):
 		return [i for i, v in enumerate(self) if predicate(v)]
 
 	def find(self, predicate, default=None):
-		return self.get(self.index(predicate), default)
+		return self.get(self.find_index(predicate), default)
 
-	def findlast(self, predicate, default=None):
-		return self.get(self.lastindex(predicate), default)
+	def find_last(self, predicate, default=None):
+		return self.get(self.find_last_index(predicate), default)
 
-	def findall(self, predicate):
-		return self[self.indices(predicate)]
+	def find_all(self, predicate):
+		return self[self.find_indices(predicate)]
 
-	def indexof(self, value):
+	def index_of(self, value):
 		return next((i for i, v in enumerate(self) if v == value), -1)
 	
-	def lastindexof(self, value):
+	def last_index_of(self, value):
 		return next((i for i in range(len(self)-1, -1, -1) if self[i] == value), -1)
 	
-	def indicesof(self, value):
+	def indices_of(self, value):
 		return [i for i, v in enumerate(self) if v == value]
 	
 	def exists(self, value):
@@ -173,7 +173,7 @@ def lshift(arr, n=1): return arr[n:] + arr[:n]		#Left shift the array arr by n p
 
 def rshift(arr, n=1): return arr[-n:] + arr[:-n]	#Right shift the array arr by n positions
 
-class bag(list):	#each item in bag is a tuple like (item, count)
+class bag(List):	#each item in bag is a tuple like (item, count)
 	def to_list(self):
 		result = []
 		for x in self:
@@ -184,7 +184,7 @@ class bag(list):	#each item in bag is a tuple like (item, count)
 		return [x[0] for x in self]
 
 	def append(self, item, count=1):
-		index = find_index(self, lambda x: x[0] == item)
+		index = self.find_index(lambda x: x[0] == item)
 		if index > -1:
 			self[index][1] += count
 		else:
@@ -197,36 +197,6 @@ class bag(list):	#each item in bag is a tuple like (item, count)
 		return result
 
 from itertools import product
-
-from collections.abc import Iterable
-
-"""def flatten(ls, times=None):	#1):
-	if times is not None and times < 1:
-		return ls
-	result = []
-	for item in ls:
-		if isinstance(item, Iterable):
-			result.extend(flatten(item, times - 1 if times is not None else None))
-		else:
-			result.append(item)
-	return result
-
-def deepiter(items):
-	for item in items:
-		if isinstance(item, (list, tuple, group)):
-			yield from deep_iter(item)
-		else:
-			yield item
-
-def walk(items):
-	yield items
-
-	for item in items:
-		if isinstance(item, (list, tuple)):
-			yield from walk(item)
-		else:
-			yield item"""
-
 
 from collections.abc import Iterable
 
@@ -285,7 +255,7 @@ def findall(items, predicate, include_self=False, types=CONTAINER_TYPES):
 
 
 
-class graph(list):
+class graph(List):	#list):
 	def __init__(self, *args):
 		super().__init__(args)
 		self.adjacency = [[] for _ in range(len(args))]
@@ -327,11 +297,11 @@ class graph(list):
 	def add_edges(self, args):
 		for x in args: self.add_edge(*x)
 
-	def neighbors_at(self, i): return List.items(self, self.adjacency[i])
+	def neighbors_at(self, i): return self.get_all(self.adjacency[i])	#List.items(self, self.adjacency[i])
 
 	def neighbors(self, item):
 		if item in self:
-			return self.neighbors_at(self.index(item))
+			return self.neighbors_at(self.index_of(item))	#self.index(item))
 
 	def spanning_tree(self, start=0):
 		n = len(self.adjacency)
