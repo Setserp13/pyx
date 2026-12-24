@@ -1930,6 +1930,28 @@ class polyline(points, curve):
 			triangles.append(indices.copy())
 	
 		return triangles
+
+	def expand(v, width):
+		vertices = []
+	
+		angles = [x.size for x in v.vertex_angles]
+	
+		if not v.closed:
+			angles = [math.pi] + angles + [math.pi]
+	
+		for i, normal in enumerate(v.vertex_normals):
+			s = math.sin(angles[i] / 2)
+	
+			if abs(s) < 1e-9:
+				raise ValueError("Invalid vertex angle.")
+	
+			vertices.append(v[i] + normal * (width / s))
+	
+		result = copy.deepcopy(v)
+		result[:] = vertices
+	
+		return result
+
 	
 	def to_stroke(v, width, align=0.5, join='miter', cap='butt'):	#join in ['bevel', 'butt', 'miter'], cap in ['butt', 'square']
 		if v.closed:
