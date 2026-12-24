@@ -8,6 +8,52 @@ from pyx.collectionsx import List as ls
 import random
 from itertools import permutations, product
 
+def cross(a, b):
+	"""
+	Calculate the generalized cross product of two vectors.
+
+	The result is orthogonal to both input vectors.
+
+	For n-dimensional input vectors, the result has n components,
+	each calculated as a signed determinant of an (n-1)x(n-1)
+	minor matrix.
+
+	Parameters
+	----------
+	a : array_like
+		First input vector.
+	b : array_like
+		Second input vector.
+
+	Returns
+	-------
+	numpy.ndarray
+		Generalized cross product.
+
+	Notes
+	-----
+	- In 2D, the mathematical cross product is a scalar.
+	  This implementation returns a one-component vector.
+	- In 3D, it is the conventional cross product.
+	- In higher dimensions, it produces a vector orthogonal
+	  to both input vectors.
+	"""
+
+	a = np.asarray(a)
+	b = np.asarray(b)
+
+	# Construct a matrix containing both vectors.
+	matrix = np.array([a, b])
+
+	# Calculate each component using the determinant of
+	# the matrix obtained by removing one column.
+	return np.array([
+		(-1) ** i * np.linalg.det(
+			np.delete(matrix, i, axis=1)
+		)
+		for i in range(a.size)
+	])
+
 def rescale(array, min_value=0, max_value=1):	#Rescaling (min-max normalization)	Feature scaling
 	array = np.asarray(array, dtype=float)
 	return (array - array.min()) / (array.max() - array.min()) * (max_value - min_value) + min_value
