@@ -1102,18 +1102,18 @@ class arc(curve):	#circle, curve):
 class circular_arc(arc, circle):
 	pass
 
-class elliptical_arc(arc, ellipse):
-	def __init__(self, center, radius, start, end): #start is start angle and end is end angle
+"""class elliptical_arc(arc, ellipse):
+	def __init__(self, center, radius, start, end):
 		ellipse.__init__(self, center, radius * 2)
 		self.start = start
 		self.end = end
 
 	@property
-	def radius(self): return self.extents
+	def radius(self): return self.extents"""
 	
 class elliptical_arc(arc, ellipse):
 
-	def __init__(self, center, radius, start, end, rotation=0):
+	def __init__(self, center, radius, start, end, rotation=0): #start is start angle and end is end angle
 		ellipse.__init__(self, center, radius * 2)
 		self.start = start
 		self.end = end
