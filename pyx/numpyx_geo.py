@@ -3102,7 +3102,7 @@ def rect_grid(axes):
 	axes = [sorted(x) for x in axes]
 
 	return [
-		geo.rect.min_max(
+		rect.min_max(
 			[a[j] for a, j in zip(axes, indices)],
 			[a[j + 1] for a, j in zip(axes, indices)]
 		)
