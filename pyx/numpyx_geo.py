@@ -3098,6 +3098,45 @@ Transform.to_group = Transform_to_group
 
 
 
+def rect_grid(axes):
+	axes = [sorted(x) for x in axes]
+
+	return [
+		geo.rect.min_max(
+			[a[j] for a, j in zip(axes, indices)],
+			[a[j + 1] for a, j in zip(axes, indices)]
+		)
+		for indices in itertools.product(*[
+			range(len(x) - 1) for x in axes
+		])
+	]
+
+def rect_partition(bounds, points=()):
+	axes = [{bounds.min[i], bounds.max[i]} for i in range(bounds.dim)]
+
+	for point in points:
+		for i in range(bounds.dim):
+			if bounds.min[i] < point[i] < bounds.max[i]:
+				axes[i].add(point[i])
+
+	return rect_grid(axes)
+
+def subtract_rects(bounds, holes):
+	points = [p for hole in holes for p in (hole.min, hole.max)]
+
+	return [
+		rect for rect in rect_partition(bounds, points)
+		if not any(
+			all(
+				hole.min[i] < (rect.min[i] + rect.max[i]) / 2 < hole.max[i]
+				for i in range(bounds.dim)
+			)
+			for hole in holes
+		)
+	]
+
+def rect_difference(a, b):
+	return subtract_rects(a, [b])
 
 
 
