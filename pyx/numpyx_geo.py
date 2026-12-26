@@ -1819,8 +1819,19 @@ class polyline(points, curve):
 	
 	def internal_angle_sum(n): return math.pi * (n - 2)
 
+	@property
 	def circumcenter(p): return line_line_intersection(*p.perpendicular_bisectors[:2])
 
+	@property
+	def circumcircle(v):
+
+		center = v.circumcenter
+
+		if center is None:
+			return None
+
+		return circle(center=center, radius=np.linalg.norm(center - v[0]))
+	
 	@property
 	def shoelace(v): return sum([np.cross(*x) for x in v.edges])	#Shoelace formula
 		
