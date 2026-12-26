@@ -3403,6 +3403,63 @@ class union(boolean):
 
 
 
+def dissect(exterior, holes=(), epsilon=1e-9):	#Connects holes to the exterior boundary
 
+	def inside_polygon(p):
+		return (exterior.contains_point(p) and not any(h.contains_point(p) for h in holes))
+
+	def visible(a, b, rings, boundary):
+
+		for ring in rings + [boundary]:
+
+			for x in ring.edges:
+				intersection = geo.segment_segment_intersection(geo.line([a, b]), x)
+
+				if intersection is None:
+					continue
+
+				# Allow contact only at bridge endpoints
+				if np.asarray(intersection).shape == a.shape:
+					if np.allclose(intersection, a) or np.allclose(intersection, b):
+						continue
+
+				return False
+
+		return inside_polygon((a + b) / 2)
+
+	def bridge(boundary, hole, rings):
+
+		# Rightmost hole vertex
+		hi = np.argmax(hole[:, 0])
+		h = hole[hi]
+
+		# Find the closest visible boundary vertex
+		candidates = []
+
+		for i, p in enumerate(boundary):
+			if visible(h, p, rings, boundary):
+				candidates.append((np.linalg.norm(p - h), i))
+
+		if not candidates:
+			raise ValueError("Could not find a visible bridge for hole")
+
+		_, oi = min(candidates)
+
+		# Walk around the hole and duplicate bridge endpoints
+		loop = np.concatenate((hole[hi:], hole[:hi + 1]))
+
+		return np.concatenate((boundary[:oi + 1], loop, boundary[oi:oi + 1], boundary[oi + 1:]))
+
+	exterior = exterior.orient(1)	# Exterior must be counterclockwise
+
+	holes = [x.orient(-1) for x in holes]	# Holes must be clockwise
+
+	polygon = exterior
+
+	for hole in sorted(holes, key=lambda h: -np.max(h[:, 0])):
+		remaining = [x for x in holes if x is not hole]
+		polygon = bridge(polyline(polygon, closed=True), hole, remaining)
+
+	return polyline(polygon, closed=True)
 
 
