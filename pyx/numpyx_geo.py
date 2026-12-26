@@ -1872,7 +1872,7 @@ class polyline(points, curve):
 	"""def contains_point(vertices, point):
 		ray = [point, point + np.array([1e6, 0])]	# Make a ray starting from the point → far to the right (for odd-even test)
 		hits = polyline.ray_intersection(vertices, ray, closed=True)	# Count intersections between the ray and polygon edges
-		return len([h for h in hits if h is not None]) % 2 == 1	# Odd number of hits → point is inside"""
+		return len([h for h in hits if h is not None]) % 2 == 1	# Odd number of hits → point is inside
 
 	def contains_point(polygon, point):
 		x, y = point
@@ -1886,8 +1886,20 @@ class polyline(points, curve):
 				x_intersect = (x1 - x0) * (y - y0) / (y1 - y0 + 1e-12) + x0
 				if x < x_intersect:
 					inside = not inside
-		return inside
+		return inside"""
 
+	def contains_point(ring, p):
+			inside = False
+	
+			for a, b in zip(ring, np.roll(ring, -1, axis=0)):
+				if (a[1] > p[1]) != (b[1] > p[1]):
+					x = a[0] + (p[1] - a[1]) * (b[0] - a[0]) / (b[1] - a[1])
+	
+					if p[0] < x:
+						inside = not inside
+	
+			return inside
+	
 	def triangulate(v):
 		n = len(v)
 		if n < 3:
