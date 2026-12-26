@@ -2802,14 +2802,32 @@ def line_line_intersection(a, b, tol=1e-12):
     return intersection_point
 
 # ------------------- Generic clip function -------------------
-def clip_coincident(base, points, check_func):
-    """Return overlapping part of coincident objects (line/ray/segment)."""
+"""def clip_coincident(base, points, check_func):
+    #Return overlapping part of coincident objects (line/ray/segment).
     inside = [p for p in points if check_func(base, p)]
     if not inside:
         return None
     # Single point or multiple points
     return inside[0] if len(inside) == 1 else np.array([min(inside, key=lambda x: tuple(x)),
-                                                       max(inside, key=lambda x: tuple(x))])
+                                                       max(inside, key=lambda x: tuple(x))])"""
+
+def clip_coincident(base, points, check_func):
+
+	a, b = base
+	d = b - a
+
+	inside = [p for p in points if check_func(base, p)]
+
+	if not inside:
+		return None
+
+	inside.sort(key=lambda p: np.dot(p - a, d))
+
+	if len(inside) == 1:
+		return inside[0]
+
+	return np.array([inside[0], inside[-1]])
+
 
 # ------------------- Generic intersection function -------------------
 def line_subsets_intersection(obj1, obj2, point_check1, point_check2=None, tol=1e-12):
