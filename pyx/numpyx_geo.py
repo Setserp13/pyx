@@ -504,11 +504,11 @@ class grid:
 	def cells(self, stop, start=None, swizzle=None):
 		start = np.zeros(len(stop)) if start is None else start
 		swizzle = list(range(len(stop))) if swizzle is None else swizzle
-		start = cl.List.get_all(start, swizzle)
-		stop = cl.List.get_all(stop, swizzle)
+		start = np.array(start)[swizzle]
+		stop = np.array(stop)[swizzle]
 		ranges = [list(range(int(start[i]), int(stop[i]))) for i in range(len(start))]
 		indices = itertools.product(*ranges)
-		indices = [cl.List.get_all(x, swizzle) for x in indices]
+		indices = [np.array(x)[swizzle] for x in indices]
 		return [self.cell(np.array(x)) for x in indices]
 
 
