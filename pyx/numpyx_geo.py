@@ -753,15 +753,10 @@ class ball(shape):
 			self.radius *= value[0] if value.ndim else value
 	
 		return self
-	"""def __add__(self, vector):
-		obj = copy.deepcopy(self)
-		obj.center += vector
-		return obj
 
-	def __mul__(self, value):
-		obj = copy.deepcopy(self)
-		obj.radius *= value
-		return obj"""
+	def contains_point(self, point, epsilon=1e-12):
+		return np.linalg.norm(np.asarray(point) - self.center) <= self.radius + epsilon
+
 
 class circle(ball, curve):	#disk
 
