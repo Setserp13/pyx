@@ -3152,4 +3152,33 @@ def rect_difference(a, b):
 
 
 
+def point_in_triangle(triangle, point, eps=1e-9):	#works in any dimension
 
+	a, b, c = triangle
+
+	v0 = c - a
+	v1 = b - a
+	v2 = point - a
+
+	d00 = v0 @ v0
+	d01 = v0 @ v1
+	d11 = v1 @ v1
+	d02 = v0 @ v2
+	d12 = v1 @ v2
+
+	denom = d00*d11 - d01*d01
+
+	if abs(denom) < eps:
+		return False
+
+	u = (d11*d02 - d01*d12) / denom
+	v = (d00*d12 - d01*d02) / denom
+
+	projection = a + u*v0 + v*v1
+
+	return (
+		np.linalg.norm(point - projection) <= eps and
+		u >= -eps and
+		v >= -eps and
+		u + v <= 1 + eps
+	)
