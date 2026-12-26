@@ -1811,12 +1811,8 @@ class polyline(points, curve):
 	#def tangents(p): return np.array([np.array([-x[1], x[0]]) for x in p.vertex_normals])
 
 	@property
-	def perpendicular_bisectors(p): return np.array([x.perpendicular_bisector for x in p.edges])
+	def perpendicular_bisectors(p): return group([x.perpendicular_bisector for x in p.edges])
 
-	def expand(self, amount):
-		return self + self.vertex_normals * amount
-		#return polyline([self[i] + x * float(amount) for i, x in enumerate(self.vertex_normals)], closed=self.closed)
-	
 	def internal_angle_sum(n): return math.pi * (n - 2)
 
 	@property
@@ -1960,6 +1956,8 @@ class polyline(points, curve):
 	
 		return triangles
 
+	def expand2(self, amount): return self + self.vertex_normals * amount
+	
 	def expand(v, width):
 		vertices = []
 	
