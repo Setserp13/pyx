@@ -13,6 +13,7 @@ from multipledispatch import dispatch
 import copy
 from pyx.mat.transform import Node2D, Node3D, quaternion, Transform, R2
 from pyx.generic.generic import Element
+from functools import reduce, partial
 
 EPSILON = 1e-9
 TAU = math.pi * 2.
@@ -3236,3 +3237,172 @@ def point_in_triangle(triangle, point, eps=1e-9):	#works in any dimension
 		v >= -eps and
 		u + v <= 1 + eps
 	)
+
+
+
+
+
+
+
+#BOOLEAN OPERATION
+
+def _boolean(a, b, operation="union", epsilon=1e-9):
+
+	if operation not in ("union", "intersection", "difference"):
+		raise ValueError("Invalid boolean operation")
+
+	a = a.orient(1)
+	b = b.orient(1)
+
+	# Split edges at intersections.
+	pa = polyline.clip(a, b)
+	pb = polyline.clip(b, a)
+
+	def inside(p):
+		x = a.contains_point(p)
+		y = b.contains_point(p)
+
+		if operation == "intersection":
+			return x and y
+
+		if operation == "union":
+			return x or y
+
+		return x and not y
+
+	def key(p):
+		return tuple(np.round(p / epsilon).astype(np.int64))
+
+	edges = {}
+
+	def collect(poly):
+		for edge in poly.edges:
+
+			p = np.asarray(edge[0], dtype=float)
+			q = np.asarray(edge[1], dtype=float)
+
+			d = q - p
+			length = np.linalg.norm(d)
+
+			if length < epsilon:
+				continue
+
+			mid = (p + q) / 2
+			normal = np.array([-d[1], d[0]]) / length
+
+			offset = min(length * 1e-5, epsilon * 100)
+
+			left = inside(mid + normal * offset)
+			right = inside(mid - normal * offset)
+
+			if left == right:
+				continue
+
+			if not left:
+				p, q = q, p
+
+			k = (key(p), key(q))
+			reverse = (k[1], k[0])
+
+			if reverse in edges:
+				del edges[reverse]
+			else:
+				edges[k] = (p, q)
+
+	collect(pa)
+	collect(pb)
+
+	if not edges:
+		return []
+
+	edges = list(edges.values())
+
+	# Build edge connectivity.
+	outgoing = {}
+
+	for i, (p, q) in enumerate(edges):
+		outgoing.setdefault(key(p), []).append(i)
+
+	used = set()
+	contours = []
+
+	for start in range(len(edges)):
+
+		if start in used:
+			continue
+
+		contour = []
+		index = start
+
+		while index not in used:
+
+			used.add(index)
+
+			p, q = edges[index]
+			contour.append(p)
+
+			candidates = [
+				i for i in outgoing.get(key(q), [])
+				if i not in used
+			]
+
+			if not candidates:
+				break
+
+			angle = np.arctan2(p[1] - q[1], p[0] - q[0])
+
+			def turn(i):
+				x, y = edges[i]
+				next_angle = np.arctan2(y[1] - x[1], y[0] - x[0])
+				return (angle - next_angle) % (2 * np.pi)
+
+			index = min(candidates, key=turn)
+
+		if key(edges[index][1]) == key(contour[0]) and len(contour) >= 3:
+			contours.append(polyline(contour, closed=True))
+
+	return group(contours)
+
+intersect = partial(_boolean, operation="intersection")
+unite = partial(_boolean, operation="union")
+subtract = partial(_boolean, operation="difference")
+
+def _boolean_all(polygons, operation, epsilon=1e-9):
+	return group(reduce(
+		lambda a, b: [
+			result
+			for contour in a
+			for result in _boolean(contour, b, operation, epsilon)
+		],
+		polygons[1:],
+		[polygons[0]]
+	) if polygons else [])
+
+intersect_all = partial(_boolean_all, operation="intersection")
+unite_all = partial(_boolean_all, operation="union")
+subtract_all = partial(_boolean_all, operation="difference")
+
+class boolean(group, shape):
+	def __init__(self, *shapes):
+		if len(shapes) == 1 and isinstance(shapes[0], (list, tuple)):
+			shapes = shapes[0]
+
+		if len(shapes) < 2:
+			raise ValueError("At least two shapes are required")
+
+		super().__init__(shapes)
+
+class difference(boolean):
+	pass
+
+class intersection(boolean):
+	pass
+
+class union(boolean):
+	pass
+
+
+
+
+
+
