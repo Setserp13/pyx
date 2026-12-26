@@ -2032,20 +2032,9 @@ class polyline(points, curve):
 	
 		return polyline(result)
 	
-	"""def clip(p1, p2):	#split the edges of polyline p1 wherever they intersect edges of polyline p2
-		result = []
-		for edge in p1.edges():
-			result.append(edge[0])
-			inter = [
-				p for y in p2.edges()
-				if (p := segment_segment_intersection(edge, y)) is not None	#mat.segment_segment_intersection(edge, y)) is not None
-				and not any(np.array_equal(p, v) for v in edge)
-			]
-			if inter:
-				result.extend(sort_by_distance(inter, edge[0]))
-		return polyline(result, closed=p1.closed)"""
 
-	def clip(p1, p2):  # split the edges of polyline p1 wherever they intersect edges of polyline p2
+
+	"""def clip(p1, p2):  # split the edges of polyline p1 wherever they intersect edges of polyline p2
 		result = []
 		for edge in p1.edges:
 			result.append(edge[0])
@@ -2064,9 +2053,51 @@ class polyline(points, curve):
 			# Sort by distance from edge[0] and append
 			if points:
 				result.extend(sort_by_distance(points, edge[0]))
-		return polyline(result, closed=p1.closed)
+		return polyline(result, closed=p1.closed)"""
 
+	def clip(p1, p2, epsilon=1e-9):
+
+		result = []
+
+		for edge in p1.edges:
 	
+			a, b = edge
+			direction = b - a
+			length_sq = np.dot(direction, direction)
+	
+			if length_sq < epsilon:
+				continue
+	
+			points = [a]
+	
+			for other in p2.edges:
+	
+				inter = segment_segment_intersection(edge, other)
+	
+				if inter is None:
+					continue
+	
+				inter = np.asarray(inter, dtype=float)
+	
+				if inter.ndim == 1:
+					inter = [inter]
+	
+				for p in inter:
+	
+					t = np.dot(p - a, direction) / length_sq
+	
+					if epsilon < t < 1 - epsilon:
+						points.append(p)
+	
+			points.sort(
+				key=lambda p: np.dot(p - a, direction) / length_sq
+			)
+	
+			for p in points:
+				if not any(np.allclose(p, q, atol=epsilon) for q in result[-1:]):
+					result.append(p)
+	
+		return polyline(result, closed=p1.closed)
 
 	def simplify(self):	# remove points that lie exactly on the line between their neighbors
 		result = [x for i, x in enumerate(self) if not point_on_segment(self.neighbors(i), x)]
