@@ -1838,11 +1838,11 @@ class polyline(points, curve):
 	def area2d(v): return 0.5 * v.shoelace	#If the polygon is negatively oriented, then the result is negative
 
 	@property
-	def area(vertices):	#it works in any dimension
-		vertices = np.asarray(vertices, dtype=float)
-		indices = vertices.triangulate()
-	
-		return sum(triangle(vertices[face]).area for face in indices)
+	def area(v):	#it works in any dimension
+		return sum(x.area for x in v.triangles)
+
+	@property
+	def triangles(v): return group([triangle(v[i]) for i in v.triangulate()])
 	
 	@property
 	def centroid(v):
