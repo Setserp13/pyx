@@ -3413,7 +3413,7 @@ def dissect(exterior, holes=(), epsilon=1e-9):	#Connects holes to the exterior b
 		for ring in rings + [boundary]:
 
 			for x in ring.edges:
-				intersection = geo.segment_segment_intersection(geo.line([a, b]), x)
+				intersection = segment_segment_intersection(line([a, b]), x)
 
 				if intersection is None:
 					continue
