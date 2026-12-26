@@ -1830,6 +1830,11 @@ class polyline(points, curve):
 	def isacw(v): return v.shoelace > 0	#is anticlockwise
 
 	@property
+	def orientation(v): return np.sign(v.shoelace)	# Orientation: 1 = counterclockwise, -1 = clockwise, 0 = degenerate.
+
+	def orient(v, sign): return v if v.orientation == sign else v[::-1]
+	
+	@property
 	def area2d(v): return 0.5 * v.shoelace	#If the polygon is negatively oriented, then the result is negative
 
 	@property
