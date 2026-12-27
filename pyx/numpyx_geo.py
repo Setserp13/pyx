@@ -3546,7 +3546,7 @@ def clip(p1, p2, epsilon=1e-9):
 			for polygon in b:
 				for edge in polygon.edges:
 
-					inter = segment_segment_intersection((p, q), edge)
+					inter = segment_segment_intersection(line([p, q]), edge)
 
 					if inter is None:
 						continue
@@ -3581,7 +3581,10 @@ def clip(p1, p2, epsilon=1e-9):
 
 	return result[0] if isinstance(p1, polyline) else group(result)
 
-def _boolean(a, b, operation="union", epsilon=1e-9):
+
+
+
+def _boolean(a, b, operation="union", epsilon=1e-9):		# Depth: 0=exterior(+), 1=hole(-), 2=island(+), 3=hole(-), alternating by nesting. a and b can be polygons or geometries
 	print(a, b)
 	if operation not in ("union", "intersection", "difference"):
 		raise ValueError("Invalid boolean operation")
