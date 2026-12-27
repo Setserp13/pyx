@@ -452,7 +452,7 @@ def to_glb(root):
 
 	result = { 'node': [], 'mesh': [], 'skin': [] }
 	
-	for x in root.descendants():
+	for x in root.descendants:
 		if not x in result['node']:
 			x.index = len(result['node'])
 			result['node'].append(x)
