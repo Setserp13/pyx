@@ -100,7 +100,7 @@ class BufferView(Node):
 
 	def gltf(self):
 		return {
-			"buffer": self.parent.siblingIndex,
+			"buffer": self.parent.sibling_index,
 			"byteOffset": self.byte_offset,
 			"byteLength": len(self.bytes),
 			**(
