@@ -11,7 +11,7 @@ import copy
 import pyx.mat.mat as mat
 import pyx.rex as rex
 from pyx.generic.node import Node
-from pyx.generic.generic import get, set
+import pyx.generic.generic as generic
 from pyx.ave.anim2 import PropertyTweener
 from collections import defaultdict
 
@@ -444,7 +444,7 @@ class GLBElement(dict):
 	def add(self, path, data, component_type, type, target=34962):
 		data = np.asarray(data, dtype=GLTF_DTYPES[component_type])
 		self.buffer.append(data.tobytes(), target).append(component_type, type)
-		set(self, path, len(self.buffer.children) - 1)
+		generic.set(self, path, len(self.buffer.children) - 1)
 		return self
 
 
