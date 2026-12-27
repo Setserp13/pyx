@@ -1372,7 +1372,7 @@ class Mesh(points):	#):
 	def vertices(self, value):
 		self[:] = value
 	
-	def face(self, i): return polyline(cl.List.items(self.vertices, self.indices[i]), closed=True)
+	def face(self, i): return polyline(self.vertices[self.indices[i]], closed=True)
 
 	@property
 	def faces(self): return group([self.face(i) for i in range(len(self.indices))])
@@ -1389,40 +1389,6 @@ class Mesh(points):	#):
 		result = graph(*self.vertices)
 		result.add_edges(flatten(self.edges_indices))
 		return result
-
-	"""def to_obj(self, path):
-		lines = [f"v {x} {y} {z}" for x, y, z in self.vertices]
-		if self.uvs is not None and len(self.uvs) > 0:
-			lines += [f"vt {u} {v}" for u, v in self.uvs]
-			lines += ["f " + " ".join(f"{i+1}/{i+1}" for i in x) for x in self.indices]
-		else:
-			lines += [f"f {' '.join(str(i + 1) for i in x)}" for x in self.indices]
-		osx.write(path, '\n'.join(lines) + '\n')
-
-	def from_obj(path):
-		vertices = []
-		uvs = []
-		indices = []
-		for line in osx.read(path).split('\n'):
-			if line.startswith('v '):
-				_, x, y, z = line.strip().split()
-				vertices.append([float(x), float(y), float(z)])
-			elif line.startswith('vt '):
-				_, u, v = line.strip().split()
-				uvs.append([float(u), float(v)])
-			elif line.startswith('f '):
-				parts = line.strip().split()[1:]
-				f = []
-				for p in parts:
-					tokens = p.split('/')
-					vertex_index = int(tokens[0]) - 1
-					f.append(vertex_index)
-					# Optional: If you want to store UV indices separately, you can do:
-					# if len(tokens) > 1 and tokens[1]:
-					#     uv_index = int(tokens[1]) - 1
-					#     self.face_uv_indices.append(uv_index)
-				indices.append(f)
-		return Mesh(vertices, indices, uvs)"""
 
 	def to_obj(self, path):
 		lines = [f"v {x} {y} {z}" for x, y, z in self.vertices]
