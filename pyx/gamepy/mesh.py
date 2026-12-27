@@ -13,6 +13,7 @@ import pyx.rex as rex
 from pyx.generic.node import Node
 from pyx.generic.generic import get, set
 from pyx.ave.anim2 import PropertyTweener
+from collections import defaultdict
 
 #MESH INDICES
 
@@ -645,4 +646,95 @@ def auto_uv(mesh, scale=1.0):	#automatic planar UV mapping based on face orienta
 		uvs.extend(uv * scale)
 
 	mesh.uvs = uvs
+
+
+
+
+
+def solidify(mesh, thickness=0.2, epsilon=1e-8):
+
+	vertices = np.asarray(mesh.vertices, dtype=float)
+	faces = [list(face) for face in mesh.indices]
+
+	# Weld coincident vertices
+	lookup = {}
+	welded = []
+	mapping = []
+
+	for p in vertices:
+		key = tuple(np.round(p / epsilon).astype(np.int64))
+
+		if key not in lookup:
+			lookup[key] = len(welded)
+			welded.append(p)
+
+		mapping.append(lookup[key])
+
+	vertices = np.asarray(welded)
+	faces = [[mapping[i] for i in face] for face in faces]
+
+	# Calculate area-weighted vertex normals
+	normals = np.zeros_like(vertices)
+
+	for face in faces:
+		p = vertices[face]
+		n = np.zeros(3)
+
+		for i in range(len(p)):
+			a = p[i]
+			b = p[(i + 1) % len(p)]
+
+			n += [
+				(a[1] - b[1]) * (a[2] + b[2]),
+				(a[2] - b[2]) * (a[0] + b[0]),
+				(a[0] - b[0]) * (a[1] + b[1])
+			]
+
+		for i in face:
+			normals[i] += n
+
+	lengths = np.linalg.norm(normals, axis=1)
+
+	if np.any(lengths < epsilon):
+		raise ValueError("Cannot calculate vertex normals")
+
+	normals /= lengths[:, None]
+
+	# Offset vertices
+	half = thickness / 2
+	front = vertices + normals * half
+	back = vertices - normals * half
+
+	result = type(mesh)()
+
+	# Front and back surfaces
+	for face in faces:
+		result.add_face(front[face].tolist())
+		result.add_face(back[face[::-1]].tolist())
+
+	# Find boundary edges
+	edges = defaultdict(list)
+
+	for face in faces:
+		for a, b in zip(face, face[1:] + face[:1]):
+			edges[tuple(sorted((a, b)))].append((a, b))
+
+	# Close boundary
+	for edge in edges.values():
+
+		if len(edge) > 2:
+			raise ValueError("Non-manifold edge detected")
+
+		if len(edge) == 1:
+			a, b = edge[0]
+
+			result.add_face([
+				front[a].tolist(),
+				back[a].tolist(),
+				back[b].tolist(),
+				front[b].tolist()
+			])
+
+	return result
+
 
