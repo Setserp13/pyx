@@ -3498,6 +3498,21 @@ def _boolean(a, b, operation="union", epsilon=1e-9):
 		if key(edges[index][1]) == key(contour[0]) and len(contour) >= 3:
 			contours.append(polyline(contour, closed=True))
 
+
+	for i, polygon in enumerate(contours):	# Depth: 0=exterior(+), 1=hole(-), 2=island(+), 3=hole(-), alternating by nesting.
+
+		depth = sum(
+			other.contains_point(polygon[0])
+			for j, other in enumerate(contours)
+			if i != j
+		)
+
+		positive = depth % 2 == 0
+
+		if (polygon.shoelace > 0) != positive:
+			polygon.reverse()
+
+	
 	return group(contours)
 
 intersect = partial(_boolean, operation="intersection")
