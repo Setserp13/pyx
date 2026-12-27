@@ -2188,6 +2188,175 @@ class polyline(points, curve):
 	
 		return self
 
+	#Ear clipping triangulates a polygon. Delaunay triangulates a point set.
+	
+	def delaunay_triangulation(vertices, epsilon=1e-12):	#"Vertices must not be collinear or degenerate."
+	
+		vertices = np.asarray(vertices, dtype=float)
+		n = len(vertices)
+	
+		if n < 3:
+			return []
+	
+		# Remove duplicate vertices
+		_, indices = np.unique(vertices, axis=0, return_index=True)
+		indices = np.sort(indices)
+	
+		original = indices
+		vertices = vertices[indices]
+		n = len(vertices)
+	
+		if n < 3:
+			return []
+	
+		# Super triangle
+		minimum = vertices.min(axis=0)
+		maximum = vertices.max(axis=0)
+	
+		center = (minimum + maximum) / 2
+		delta = np.max(maximum - minimum)
+	
+		if delta < epsilon:
+			return []
+	
+		points = np.vstack((
+			vertices,
+			center + np.array([
+				[-20 * delta, -delta],
+				[0, 20 * delta],
+				[20 * delta, -delta]
+			])
+		))
+	
+		triangles = [(n, n + 1, n + 2)]
+	
+		# Bowyer-Watson
+		for i in range(n):
+	
+			p = points[i]
+			bad = []
+	
+			for triangle in triangles:
+	
+				circle = polyline(points[list(triangle)], closed=True).circumcircle
+	
+				if circle is None:
+					continue
+	
+				distance = np.linalg.norm(p - circle.center)
+	
+				if distance < circle.radius - epsilon * delta:	#points exactly on the circumference don't automatically invalidate a triangle
+					bad.append(triangle)
+	
+			# Find cavity boundary
+			edges = {}
+	
+			for triangle in bad:
+	
+				for j in range(3):
+	
+					a = triangle[j]
+					b = triangle[(j + 1) % 3]
+	
+					edge = tuple(sorted((a, b)))
+					edges[edge] = edges.get(edge, 0) + 1
+	
+			triangles = [t for t in triangles if t not in bad]
+	
+			for edge, count in edges.items():
+	
+				if count != 1:
+					continue
+	
+				a, b = edge
+	
+				cross = polyline([points[a], points[b], p], closed=True).shoelace
+				if cross < 0:
+					a, b = b, a
+	
+				if abs(cross) > epsilon * delta**2:	#skip triangles whose area is effectively zero
+					triangles.append((a, b, i))
+	
+		# Remove super triangle and restore original indices
+		return [
+			[ int(original[i]) for i in triangle ]
+			for triangle in triangles
+			if all(i < n for i in triangle)
+		]
+
+	def constrained_delaunay_triangulation(polygon, epsilon=1e-12):
+	
+		vertices = np.asarray(polygon, dtype=float)
+		unique, inverse = np.unique(vertices, axis=0, return_inverse=True)
+	
+		triangles = [
+			tuple(inverse[list(t)])
+			for t in polyline(vertices, closed=True).triangulate()
+		]
+	
+		constraints = {
+			tuple(sorted((inverse[i], inverse[(i + 1) % len(vertices)])))
+			for i in range(len(vertices))
+		}
+	
+		def cross(a, b, c): return polyline(unique[[a, b, c]], closed=True).shoelace
+	
+		while True:
+	
+			edges = {}
+	
+			for i, t in enumerate(triangles):
+				for a, b in zip(t, t[1:] + t[:1]):
+					edges.setdefault(tuple(sorted((a, b))), []).append(i)
+	
+			for (a, b), adjacent in edges.items():
+	
+				if (a, b) in constraints or len(adjacent) != 2:
+					continue
+	
+				i, j = adjacent
+				c = next(x for x in triangles[i] if x not in (a, b))
+				d = next(x for x in triangles[j] if x not in (a, b))
+	
+				if cross(a, b, c) * cross(a, b, d) >= 0:
+					continue
+	
+				if cross(c, d, a) * cross(c, d, b) >= 0:
+					continue
+	
+				if cross(a, b, c) < 0:
+					c, d = d, c
+	
+				if polyline(unique[[a, b, c]], closed=True).circumcircle.contains_point(unique[d]):
+					continue
+	
+				triangles[i] = (c, d, a)
+				triangles[j] = (d, c, b)
+				break
+	
+			else:
+				break
+	
+		return triangles
+
+	@property
+	def delaunay_triangles(v, epsilon=1e-9):
+		v = polyline(v, closed=True)
+		return group([v[i] for i in v.delaunay_triangulation(epsilon)])
+
+	@property
+	def constrained_delaunay_triangles(v, epsilon=1e-9):
+		unique = np.unique(v, axis=0)
+	
+		return group([
+			polyline(unique[list(t)], closed=True)
+			for t in v.constrained_delaunay_triangulation(epsilon)
+		])
+
+
+
+
+
 class polygon:
 	def internal_angle(n): return polyline.internal_angle_sum(n) / n
 
