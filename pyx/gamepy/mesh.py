@@ -147,7 +147,7 @@ class Accessor(Node):
 
 	def gltf(self):
 		return {
-			"bufferView": self.parent.siblingIndex,
+			"bufferView": self.parent.sibling_index,
 			"byteOffset": self.byte_offset,
 			"componentType": self.component_type,
 			"count": self.count,
