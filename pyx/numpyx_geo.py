@@ -3383,7 +3383,7 @@ def point_in_triangle(triangle, point, eps=1e-9):	#works in any dimension
 
 #BOOLEAN OPERATION
 
-def _boolean(a, b, operation="union", epsilon=1e-9):
+"""def _boolean(a, b, operation="union", epsilon=1e-9):
 
 	if operation not in ("union", "intersection", "difference"):
 		raise ValueError("Invalid boolean operation")
@@ -3513,7 +3513,274 @@ def _boolean(a, b, operation="union", epsilon=1e-9):
 			polygon.reverse()
 
 	
-	return group(contours)
+	return group(contours)"""
+
+
+def clip(p1, p2, epsilon=1e-9):
+
+	def contours(geometry):
+		if isinstance(geometry, polyline):
+			return [geometry]
+
+		result = []
+
+		for item in geometry:
+			result.extend(contours(item))
+
+		return result
+
+	def clip_polygon(a, b):
+
+		result = []
+
+		for p, q in a.edges:
+
+			d = q - p
+			length_sq = np.dot(d, d)
+
+			if length_sq < epsilon:
+				continue
+
+			points = [p, q]
+
+			for polygon in b:
+				for edge in polygon.edges:
+
+					inter = segment_segment_intersection((p, q), edge)
+
+					if inter is None:
+						continue
+
+					inter = np.asarray(inter, dtype=float)
+
+					if inter.ndim == 1:
+						inter = [inter]
+
+					for x in inter:
+						t = np.dot(x - p, d) / length_sq
+
+						if epsilon < t < 1 - epsilon:
+							points.append(x)
+
+			points.sort(key=lambda x: np.dot(x - p, d) / length_sq)
+
+			for x in points:
+				if not result or not np.allclose(x, result[-1], atol=epsilon):
+					result.append(x)
+
+		if a.closed and len(result) > 1:
+			if np.allclose(result[0], result[-1], atol=epsilon):
+				result.pop()
+
+		return polyline(result, closed=a.closed)
+
+	a = contours(p1)
+	b = contours(p2)
+
+	result = [clip_polygon(p, b) for p in a]
+
+	return result[0] if isinstance(p1, polyline) else group(result)
+
+def _boolean(a, b, operation="union", epsilon=1e-9):
+	print(a, b)
+	if operation not in ("union", "intersection", "difference"):
+		raise ValueError("Invalid boolean operation")
+
+	def contours(geometry):
+		print(a, b)
+		if isinstance(geometry, polyline):
+			return [geometry]
+
+		if isinstance(geometry, (list, tuple)):
+			return [
+				polygon
+				for item in geometry
+				for polygon in contours(item)
+			]
+
+		return []
+
+	a = contours(a)
+	b = contours(b)
+
+	def inside(p, geometry):
+		return sum(
+			1 if polygon.shoelace > 0 else -1
+			for polygon in geometry
+			if polygon.contains_point(p)
+		) > 0
+
+	def result_inside(p):
+		x = inside(p, a)
+		y = inside(p, b)
+
+		if operation == "union":
+			return x or y
+
+		if operation == "intersection":
+			return x and y
+
+		return x and not y
+
+	def key(p):
+		return tuple(np.round(p / epsilon).astype(np.int64))
+
+	edges = {}
+
+	"""def collect(source, cutters):
+
+		for polygon in source:
+
+			p = polygon
+
+			# Split against every contour of the other geometry.
+			for cutter in cutters:
+				p = polyline.clip(p, cutter)
+
+			for edge in p.edges:
+
+				p = np.asarray(edge[0], dtype=float)
+				q = np.asarray(edge[1], dtype=float)
+
+				d = q - p
+				length = np.linalg.norm(d)
+
+				if length < epsilon:
+					continue
+
+				mid = (p + q) / 2
+				normal = np.array([-d[1], d[0]]) / length
+				offset = min(length * 1e-5, epsilon * 100)
+
+				left = result_inside(mid + normal * offset)
+				right = result_inside(mid - normal * offset)
+
+				if left == right:
+					continue
+
+				if not left:
+					p, q = q, p
+
+				k = (key(p), key(q))
+				reverse = (k[1], k[0])
+
+				if reverse in edges:
+					del edges[reverse]
+				else:
+					edges[k] = (p, q)"""
+
+	def collect(source, cutters):
+	
+		for polygon in source:
+	
+			clipped = clip(polygon, cutters)
+	
+			for edge in clipped.edges:
+	
+				p, q = map(lambda x: np.asarray(x, dtype=float), edge)
+	
+				d = q - p
+				length = np.linalg.norm(d)
+	
+				if length < epsilon:
+					continue
+	
+				mid = (p + q) / 2
+				normal = np.array([-d[1], d[0]]) / length
+				offset = min(length * 1e-5, epsilon * 100)
+	
+				left = result_inside(mid + normal * offset)
+				right = result_inside(mid - normal * offset)
+	
+				if left == right:
+					continue
+	
+				if not left:
+					p, q = q, p
+	
+				k = (key(p), key(q))
+				reverse = (k[1], k[0])
+	
+				if reverse in edges:
+					del edges[reverse]
+				else:
+					edges[k] = (p, q)
+
+
+	
+	collect(a, b)
+	collect(b, a)
+
+	if not edges:
+		return group([])
+
+	# Build edge connectivity.
+	edges = list(edges.values())
+	outgoing = {}
+
+	for i, (p, q) in enumerate(edges):
+		outgoing.setdefault(key(p), []).append(i)
+
+	used = set()
+	result = []
+
+	for start in range(len(edges)):
+
+		if start in used:
+			continue
+
+		contour = []
+		index = start
+
+		while index not in used:
+
+			used.add(index)
+
+			p, q = edges[index]
+			contour.append(p)
+
+			candidates = [
+				i for i in outgoing.get(key(q), [])
+				if i not in used
+			]
+
+			if not candidates:
+				break
+
+			angle = np.arctan2(p[1] - q[1], p[0] - q[0])
+
+			def turn(i):
+				x, y = edges[i]
+				next_angle = np.arctan2(y[1] - x[1], y[0] - x[0])
+				return (angle - next_angle) % (2 * np.pi)
+
+			index = min(candidates, key=turn)
+
+		if key(edges[index][1]) == key(contour[0]) and len(contour) >= 3:
+			result.append(polyline(contour, closed=True))
+
+	return group(result)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 intersect = partial(_boolean, operation="intersection")
 unite = partial(_boolean, operation="union")
