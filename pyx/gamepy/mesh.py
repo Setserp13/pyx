@@ -448,7 +448,7 @@ class GLBElement(dict):
 
 
 
-def to_glb(root):
+"""def to_glb(root):
 
 	result = { 'node': [], 'mesh': [], 'skin': [] }
 	
@@ -469,6 +469,32 @@ def to_glb(root):
 	for k in result:
 		for x in result[k]:
 			getattr(glb, f'add_{k}')(x)
+
+	return glb"""
+
+def to_glb(root):
+
+	result = {'node': [], 'mesh': [], 'skin': []}
+
+	for node in [root, *root.descendants]:
+		if node not in result['node']:
+			node.index = len(result['node'])
+			result['node'].append(node)
+
+			if hasattr(node, 'attrib'):
+				for key in ('mesh', 'skin'):
+					if key in node.attrib:
+						obj = node.attrib[key]
+
+						if all(obj is not item for item in result[key]):
+							obj.index = len(result[key])
+							result[key].append(obj)
+
+	glb = GLB()
+
+	for key, items in result.items():
+		for item in items:
+			getattr(glb, f'add_{key}')(item)
 
 	return glb
 
