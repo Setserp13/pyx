@@ -2339,12 +2339,10 @@ class polyline(points, curve):
 	
 		return triangles
 
-	@property
 	def delaunay_triangles(v, epsilon=1e-9):
 		v = polyline(v, closed=True)
 		return group([v[i] for i in v.delaunay_triangulation(epsilon)])
 
-	@property
 	def constrained_delaunay_triangles(v, epsilon=1e-9):
 		unique = np.unique(v, axis=0)
 	
