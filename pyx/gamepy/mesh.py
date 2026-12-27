@@ -448,29 +448,7 @@ class GLBElement(dict):
 
 
 
-"""def to_glb(root):
 
-	result = { 'node': [], 'mesh': [], 'skin': [] }
-	
-	for x in root.descendants:
-		if not x in result['node']:
-			x.index = len(result['node'])
-			result['node'].append(x)
-			if hasattr(x, 'attrib'):
-				for k in ['mesh', 'skin']:
-					if k in x.attrib:
-						y = x.attrib[k]
-						if not any(y is x for x in result[k]):	#if not y in result[k]:
-							y.index = len(result[k])
-							result[k].append(y)
-
-	glb = GLB()
-
-	for k in result:
-		for x in result[k]:
-			getattr(glb, f'add_{k}')(x)
-
-	return glb"""
 
 def to_glb(root):
 
@@ -648,5 +626,23 @@ def polygon_uv(vertices):
 	return np.array([bbox.normalize_point(x) for x in vertices])
 
 
+def auto_uv(mesh, scale=1.0):	#automatic planar UV mapping based on face orientation
 
+	uvs = []
+
+	for i, face in enumerate(mesh.faces):
+
+		normal = mesh.face_normal(i)
+		axis = np.argmax(np.abs(normal))
+
+		if axis == 0:
+			uv = face[:, [1, 2]]	# * np.array([1, np.sign(normal[0])])
+		elif axis == 1:
+			uv = face[:, [0, 2]]	# * np.array([1, np.sign(normal[1])])
+		else:
+			uv = face[:, [0, 1]]	# * np.array([1, np.sign(normal[2])])
+
+		uvs.extend(uv * scale)
+
+	mesh.uvs = uvs
 
