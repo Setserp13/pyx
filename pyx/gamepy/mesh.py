@@ -651,7 +651,13 @@ def auto_uv(mesh, scale=1.0):	#automatic planar UV mapping based on face orienta
 
 
 
-def solidify(mesh, thickness=0.2, epsilon=1e-8):
+def solidify(mesh, thickness=0.2, offset=0.0, epsilon=1e-8):
+
+	if thickness <= 0:
+		raise ValueError("Thickness must be positive")
+
+	if not -1 <= offset <= 1:
+		raise ValueError("Offset must be between -1 and 1")
 
 	vertices = np.asarray(mesh.vertices, dtype=float)
 	faces = [list(face) for face in mesh.indices]
@@ -670,29 +676,69 @@ def solidify(mesh, thickness=0.2, epsilon=1e-8):
 
 		mapping.append(lookup[key])
 
-	vertices = np.asarray(welded)
+	vertices = np.asarray(welded, dtype=float)
 	faces = [[mapping[i] for i in face] for face in faces]
 
-	# Calculate area-weighted vertex normals
-	normals = np.zeros_like(vertices)
+	# Validate faces
+	seen = set()
 
 	for face in faces:
+
+		if len(set(face)) < 3:
+			raise ValueError("Degenerate face detected")
+
+		key = tuple(sorted(face))
+
+		if key in seen:
+			raise ValueError("Duplicate face detected")
+
+		seen.add(key)
+
+	# Calculate face normals and vertex normals
+	normals = np.zeros_like(vertices)
+	edges = defaultdict(list)
+
+	for fi, face in enumerate(faces):
+
 		p = vertices[face]
 		n = np.zeros(3)
 
-		for i in range(len(p)):
-			a = p[i]
-			b = p[(i + 1) % len(p)]
-
+		# Newell's method
+		for a, b in zip(p, np.roll(p, -1, axis=0)):
 			n += [
 				(a[1] - b[1]) * (a[2] + b[2]),
 				(a[2] - b[2]) * (a[0] + b[0]),
 				(a[0] - b[0]) * (a[1] + b[1])
 			]
 
+		if np.linalg.norm(n) < epsilon:
+			raise ValueError("Degenerate face detected")
+
 		for i in face:
 			normals[i] += n
 
+		for a, b in zip(face, face[1:] + face[:1]):
+			edges[tuple(sorted((a, b)))].append((a, b, fi))
+
+	# Validate topology
+	for edge, uses in edges.items():
+
+		if len(uses) > 2:
+			raise ValueError(
+				f"Non-manifold edge: {vertices[list(edge)]}, "
+				f"used by {len(uses)} faces"
+			)
+
+		if len(uses) == 2:
+
+			a, b = uses[0][:2]
+			c, d = uses[1][:2]
+
+			if a == c and b == d:
+				print("Same winding:", vertices[[a, b]])	#raise ValueError("Inconsistent face winding")
+
+
+	# Normalize vertex normals
 	lengths = np.linalg.norm(normals, axis=1)
 
 	if np.any(lengths < epsilon):
@@ -700,41 +746,30 @@ def solidify(mesh, thickness=0.2, epsilon=1e-8):
 
 	normals /= lengths[:, None]
 
-	# Offset vertices
-	half = thickness / 2
-	front = vertices + normals * half
-	back = vertices - normals * half
+	# Offset surfaces
+	front = vertices + normals * thickness * (1 + offset) / 2
+	back = vertices - normals * thickness * (1 - offset) / 2
 
 	result = type(mesh)()
 
-	# Front and back surfaces
+	# Front and back
 	for face in faces:
 		result.add_face(front[face].tolist())
 		result.add_face(back[face[::-1]].tolist())
 
-	# Find boundary edges
-	edges = defaultdict(list)
+	# Boundary walls
+	for uses in edges.values():
 
-	for face in faces:
-		for a, b in zip(face, face[1:] + face[:1]):
-			edges[tuple(sorted((a, b)))].append((a, b))
+		if len(uses) != 1:
+			continue
 
-	# Close boundary
-	for edge in edges.values():
+		a, b, _ = uses[0]
 
-		if len(edge) > 2:
-			raise ValueError("Non-manifold edge detected")
-
-		if len(edge) == 1:
-			a, b = edge[0]
-
-			result.add_face([
-				front[a].tolist(),
-				back[a].tolist(),
-				back[b].tolist(),
-				front[b].tolist()
-			])
+		result.add_face([
+			front[a].tolist(),
+			back[a].tolist(),
+			back[b].tolist(),
+			front[b].tolist()
+		])
 
 	return result
-
-
