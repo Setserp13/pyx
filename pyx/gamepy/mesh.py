@@ -196,7 +196,7 @@ class GLB:
 			"accessors": []
 		}
 
-		for x in self.buffers.descendants():
+		for x in self.buffers.descendants:
 			json_chunk[{ 'Buffer': 'buffers', 'BufferView': 'bufferViews', 'Accessor': 'accessors' }[x.__class__.__name__]].append(x.gltf())
 
 		return json_chunk
