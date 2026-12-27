@@ -460,7 +460,7 @@ def to_glb(root):
 				for k in ['mesh', 'skin']:
 					if k in x.attrib:
 						y = x.attrib[k]
-						if not y in result[k]:
+						if not any(y is x for x in result[k]):	#if not y in result[k]:
 							y.index = len(result[k])
 							result[k].append(y)
 
