@@ -14,6 +14,7 @@ from pyx.generic.node import Node
 import pyx.generic.generic as generic
 from pyx.ave.anim2 import PropertyTweener
 from collections import defaultdict
+from pathlib import Path
 
 #MESH INDICES
 
