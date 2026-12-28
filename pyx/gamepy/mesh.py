@@ -543,16 +543,25 @@ class GLB:
 		if not hasattr(self, '_textures'):
 			self._textures = {}
 	
-		path = str(Path(path))
+		path = Path(path).resolve()
+		key = str(path)
 	
-		if path in self._textures:
-			return self._textures[path]
+		if key in self._textures:
+			return self._textures[key]
+	
+		folder = self.export_folder / "textures"
+		folder.mkdir(parents=True, exist_ok=True)
+	
+		destination = folder / path.name
+	
+		if not destination.exists():
+			shutil.copy2(path, destination)
 	
 		image_index = len(self.resources['images'])
 		texture_index = len(self.resources['textures'])
 	
 		self.resources['images'].append({
-			'uri': path
+			'uri': f'textures/{path.name}'
 		})
 	
 		self.resources['textures'].append({
@@ -560,7 +569,7 @@ class GLB:
 			'sampler': 0
 		})
 	
-		self._textures[path] = texture_index
+		self._textures[key] = texture_index
 	
 		return texture_index
 
