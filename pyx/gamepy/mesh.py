@@ -177,7 +177,12 @@ class GLB:
 			'materials': [],
 			'textures': [],
 			'images': [],
-			'samplers': [],
+			'samplers': [{
+				'magFilter': 9729,
+				'minFilter': 9987,
+				'wrapS': 10497,
+				'wrapT': 10497
+			}],
 			'animations': []
 		}
 		
