@@ -500,7 +500,7 @@ class GLB:
 			return self._materials[key]
 	
 		pbr = {
-			'baseColorFactor': [*material.albedo, 1.0],
+			'baseColorFactor': list(material.albedo),
 			'metallicFactor': material.metallic,
 			'roughnessFactor': material.roughness
 		}
