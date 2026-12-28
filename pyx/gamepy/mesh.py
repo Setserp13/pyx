@@ -198,7 +198,7 @@ class GLB:
 	@property
 	def buffer(self): return self.buffers.children[0]
 
-	def gltf(self):
+	"""def gltf(self):
 		json_chunk = {
 			"asset": {"version": "2.0"},
 			"scene": 0,
@@ -213,7 +213,7 @@ class GLB:
 		for x in self.buffers.descendants:
 			json_chunk[{ 'Buffer': 'buffers', 'BufferView': 'bufferViews', 'Accessor': 'accessors' }[x.__class__.__name__]].append(x.gltf())
 
-		return json_chunk
+		return json_chunk"""
 
 	def add_buffer(self, uri=None):
 		buffer = Buffer(uri)
@@ -268,60 +268,6 @@ class GLB:
 	
 		print("Saved", filename)"""
 
-	def export(self, filename):
-		filename = Path(filename)
-	
-		match filename.suffix.lower():
-			case ".gltf":
-				self.is_glb = False
-				self.save_gltf(filename)
-			case ".glb":
-				self.is_glb = True
-				self.save_glb(filename)
-			case _:
-				raise ValueError("Expected .glb or .gltf")
-	
-	
-	def save_gltf(self, filename):
-		self.export_folder = filename.parent
-		json_chunk = self.gltf()
-		bin_data = self.bin()
-	
-		bin_filename = filename.with_suffix(".bin")
-		json_chunk["buffers"][0]["uri"] = bin_filename.name
-	
-		with open(bin_filename, "wb") as f:
-			f.write(bin_data)
-	
-		with open(filename, "w", encoding="utf-8") as f:
-			json.dump(json_chunk, f, separators=(",", ":"))
-	
-		print("Saved", filename)
-	
-	
-	def save_glb(self, filename):
-		self.export_folder = filename.parent
-		json_chunk = self.gltf()
-		bin_data = self.bin()
-	
-		json_chunk["buffers"][0].pop("uri", None)
-	
-		json_data = json.dumps(
-			json_chunk, separators=(",", ":")
-		).encode("utf-8")
-	
-		json_data += b" " * (-len(json_data) % 4)
-	
-		total_length = 12 + 8 + len(json_data) + 8 + len(bin_data)
-	
-		with open(filename, "wb") as f:
-			f.write(struct.pack("<III", 0x46546C67, 2, total_length))
-			f.write(struct.pack("<I4s", len(json_data), b"JSON"))
-			f.write(json_data)
-			f.write(struct.pack("<I4s", len(bin_data), b"BIN\0"))
-			f.write(bin_data)
-	
-		print("Saved", filename)
 
 	
 	def add_node(self, node):
@@ -533,7 +479,50 @@ class GLB:
 		return result
 
 
-	def add_texture(self, path):
+	def add_material(self, material):
+		if not isinstance(material, Material):
+			raise TypeError("Expected Material")
+	
+		if not hasattr(self, '_materials'):
+			self._materials = {}
+	
+		key = id(material)
+	
+		if key in self._materials:
+			return self._materials[key]
+	
+		albedo = (list(material.albedo) + [1.0])[:4]
+	
+		pbr = {
+			'baseColorFactor': albedo,
+			'metallicFactor': material.metallic,
+			'roughnessFactor': material.roughness
+		}
+	
+		if material.albedo_texture:
+			pbr['baseColorTexture'] = {'path': str(material.albedo_texture)}
+	
+		if material.metallic_roughness_texture:
+			pbr['metallicRoughnessTexture'] = {'path': str(material.metallic_roughness_texture)}
+	
+		result = {
+			'name': material.name,
+			'pbrMetallicRoughness': pbr
+		}
+	
+		if material.normal_texture:
+			result['normalTexture'] = {'path': str(material.normal_texture)}
+	
+		if material.ao_texture:
+			result['occlusionTexture'] = {'path': str(material.ao_texture)}
+	
+		index = len(self.resources['materials'])
+		self.resources['materials'].append(result)
+		self._materials[key] = index
+	
+		return index
+
+	def add_texture(self, path, glb):
 		if not hasattr(self, '_textures'):
 			self._textures = {}
 	
@@ -546,10 +535,9 @@ class GLB:
 		image_index = len(self.resources['images'])
 		texture_index = len(self.resources['textures'])
 	
-		if self.is_glb:
+		if glb:
 			data = path.read_bytes()
 	
-			# Align image data to 4 bytes.
 			padding = (-len(self.buffer.bytes)) % 4
 			if padding:
 				self.buffer.append(b'\0' * padding)
@@ -557,7 +545,7 @@ class GLB:
 			view = self.buffer.append(data)
 	
 			self.resources['images'].append({
-				'bufferView': len(self.buffer.children) - 1,
+				'bufferView': self.buffer.children.index(view),
 				'mimeType': {
 					'.png': 'image/png',
 					'.jpg': 'image/jpeg',
@@ -585,58 +573,153 @@ class GLB:
 		self._textures[key] = texture_index
 		return texture_index
 	
-	def add_material(self, material):
-		if not isinstance(material, Material):
-			raise TypeError("Expected Material")
+	def export_resources(self, glb):
+		resources = copy.deepcopy(self.resources)
+		textures = {}
 	
-		if not hasattr(self, '_materials'):
-			self._materials = {}
+		def add_texture(path):
+			path = Path(path).resolve()
+			key = str(path)
 	
-		key = id(material)
+			if key in textures:
+				return textures[key]
 	
-		if key in self._materials:
-			return self._materials[key]
+			image_index = len(resources['images'])
+			texture_index = len(resources['textures'])
 	
-		albedo = list(material.albedo)
-		albedo = (albedo + [1.0])[:4]
+			if glb:
+				data = path.read_bytes()
 	
-		pbr = {
-			'baseColorFactor': albedo,
-			'metallicFactor': material.metallic,
-			'roughnessFactor': material.roughness
-		}
+				padding = (-len(self.buffer.bytes)) % 4
+				if padding:
+					self.buffer.append(b'\0' * padding)
 	
-		if material.albedo_texture:
-			pbr['baseColorTexture'] = {
-				'index': self.add_texture(material.albedo_texture)
-			}
+				view = self.buffer.append(data)
 	
-		if material.metallic_roughness_texture:
-			pbr['metallicRoughnessTexture'] = {
-				'index': self.add_texture(material.metallic_roughness_texture)
-			}
+				resources['images'].append({
+					'bufferView': self.buffer.children.index(view),
+					'mimeType': {
+						'.png': 'image/png',
+						'.jpg': 'image/jpeg',
+						'.jpeg': 'image/jpeg'
+					}[path.suffix.lower()]
+				})
+			else:
+				folder = self.export_folder / 'textures'
+				folder.mkdir(parents=True, exist_ok=True)
+	
+				destination = folder / path.name
+				if not destination.exists():
+					shutil.copy2(path, destination)
+	
+				resources['images'].append({
+					'uri': f'textures/{path.name}'
+				})
+	
+			resources['textures'].append({
+				'source': image_index,
+				'sampler': 0
+			})
+	
+			textures[key] = texture_index
+			return texture_index
+	
+		def resolve(target):
+			if 'path' in target:
+				target['index'] = add_texture(target.pop('path'))
+	
+		for material in resources['materials']:
+			pbr = material['pbrMetallicRoughness']
+	
+			for key in ('baseColorTexture', 'metallicRoughnessTexture'):
+				if key in pbr:
+					resolve(pbr[key])
+	
+			for key in ('normalTexture', 'occlusionTexture'):
+				if key in material:
+					resolve(material[key])
+	
+		return resources
+	
+	def gltf(self, resources=None):
+		resources = resources or copy.deepcopy(self.resources)
 	
 		result = {
-			'name': material.name,
-			'pbrMetallicRoughness': pbr
+			'asset': {'version': '2.0'},
+			'scene': 0,
+			**resources,
+			'buffers': [],
+			'bufferViews': [],
+			'accessors': []
 		}
 	
-		if material.normal_texture:
-			result['normalTexture'] = {
-				'index': self.add_texture(material.normal_texture)
-			}
+		for x in self.buffers.descendants:
+			key = {
+				'Buffer': 'buffers',
+				'BufferView': 'bufferViews',
+				'Accessor': 'accessors'
+			}[x.__class__.__name__]
 	
-		if material.ao_texture:
-			result['occlusionTexture'] = {
-				'index': self.add_texture(material.ao_texture)
-			}
+			result[key].append(x.gltf())
 	
-		index = len(self.resources['materials'])
-		self.resources['materials'].append(result)
-		self._materials[key] = index
+		return result
 	
-		return index
-
+	def export(self, filename):
+		filename = Path(filename)
+	
+		match filename.suffix.lower():
+			case '.gltf':
+				self.save_gltf(filename)
+			case '.glb':
+				self.save_glb(filename)
+			case _:
+				raise ValueError("Expected .glb or .gltf")
+	
+	
+	def save_gltf(self, filename):
+		self.export_folder = filename.parent
+	
+		resources = self.export_resources(False)
+		json_chunk = self.gltf(resources)
+		bin_data = self.bin()
+	
+		bin_filename = filename.with_suffix('.bin')
+		json_chunk['buffers'][0]['uri'] = bin_filename.name
+	
+		with open(bin_filename, 'wb') as f:
+			f.write(bin_data)
+	
+		with open(filename, 'w', encoding='utf-8') as f:
+			json.dump(json_chunk, f, separators=(',', ':'))
+	
+		print("Saved", filename)
+	
+	
+	def save_glb(self, filename):
+		self.export_folder = filename.parent
+	
+		resources = self.export_resources(True)
+		json_chunk = self.gltf(resources)
+		bin_data = self.bin()
+	
+		json_chunk['buffers'][0].pop('uri', None)
+	
+		json_data = json.dumps(
+			json_chunk, separators=(',', ':')
+		).encode('utf-8')
+	
+		json_data += b' ' * (-len(json_data) % 4)
+	
+		total_length = 12 + 8 + len(json_data) + 8 + len(bin_data)
+	
+		with open(filename, 'wb') as f:
+			f.write(struct.pack('<III', 0x46546C67, 2, total_length))
+			f.write(struct.pack('<I4s', len(json_data), b'JSON'))
+			f.write(json_data)
+			f.write(struct.pack('<I4s', len(bin_data), b'BIN\0'))
+			f.write(bin_data)
+	
+		print("Saved", filename)
 
 
 GLTF_DTYPES = {
