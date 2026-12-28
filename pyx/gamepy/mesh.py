@@ -15,6 +15,7 @@ import pyx.generic.generic as generic
 from pyx.ave.anim2 import PropertyTweener
 from collections import defaultdict
 from pathlib import Path
+from pyx.gamepy.material import Material
 
 #MESH INDICES
 
