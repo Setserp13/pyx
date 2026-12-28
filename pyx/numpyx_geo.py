@@ -3604,12 +3604,12 @@ def clip(p1, p2, epsilon=1e-9):
 
 
 def _boolean(a, b, operation="union", epsilon=1e-9):		# Depth: 0=exterior(+), 1=hole(-), 2=island(+), 3=hole(-), alternating by nesting. a and b can be polygons or geometries
-	print(a, b)
+	#print(a, b)
 	if operation not in ("union", "intersection", "difference"):
 		raise ValueError("Invalid boolean operation")
 
 	def contours(geometry):
-		print(a, b)
+		
 		if isinstance(geometry, polyline):
 			return [geometry]
 
@@ -3648,48 +3648,6 @@ def _boolean(a, b, operation="union", epsilon=1e-9):		# Depth: 0=exterior(+), 1=
 		return tuple(np.round(p / epsilon).astype(np.int64))
 
 	edges = {}
-
-	"""def collect(source, cutters):
-
-		for polygon in source:
-
-			p = polygon
-
-			# Split against every contour of the other geometry.
-			for cutter in cutters:
-				p = polyline.clip(p, cutter)
-
-			for edge in p.edges:
-
-				p = np.asarray(edge[0], dtype=float)
-				q = np.asarray(edge[1], dtype=float)
-
-				d = q - p
-				length = np.linalg.norm(d)
-
-				if length < epsilon:
-					continue
-
-				mid = (p + q) / 2
-				normal = np.array([-d[1], d[0]]) / length
-				offset = min(length * 1e-5, epsilon * 100)
-
-				left = result_inside(mid + normal * offset)
-				right = result_inside(mid - normal * offset)
-
-				if left == right:
-					continue
-
-				if not left:
-					p, q = q, p
-
-				k = (key(p), key(q))
-				reverse = (k[1], k[0])
-
-				if reverse in edges:
-					del edges[reverse]
-				else:
-					edges[k] = (p, q)"""
 
 	def collect(source, cutters):
 	
