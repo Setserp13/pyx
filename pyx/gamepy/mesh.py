@@ -211,18 +211,22 @@ class GLB:
 		data = bytes(self.buffers.children[0].bytes)
 		return data + b"\x00" * (-len(data) % 4)
 	
+def bin(self):
+	data = bytes(self.buffers.children[0].bytes)
+	return data + b"\x00" * (-len(data) % 4)
+
+
 	def pack(self, filename):
 	
 		filename = Path(filename)
-		folder = filename.parent / filename.stem
-		folder.mkdir(parents=True, exist_ok=True)
-	
-		filename = folder / filename.name
-	
 		json_chunk = self.gltf()
 		bin_data = self.bin()
 	
 		if filename.suffix.lower() == ".gltf":
+	
+			folder = filename.parent / filename.stem
+			folder.mkdir(parents=True, exist_ok=True)
+			filename = folder / filename.name
 	
 			bin_filename = filename.with_suffix(".bin")
 			json_chunk["buffers"][0]["uri"] = bin_filename.name
