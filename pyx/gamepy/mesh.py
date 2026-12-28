@@ -301,7 +301,7 @@ class GLB:
 			result.add('attributes/WEIGHTS_0', mesh.weights, 5126, 'VEC4')
 	
 		if getattr(mesh, 'material', None):
-			result.add('material', self.add_material(mesh.material))
+			result['material'] = self.add_material(mesh.material)
 	
 		self.resources['meshes'].append({
 			'primitives': [result]
@@ -496,7 +496,7 @@ class GLB:
 			return self._materials[key]
 	
 		pbr = {
-			'baseColorFactor': [*material.albedo, 1.0],
+			'baseColorFactor': [*material.albedo],
 			'metallicFactor': material.metallic,
 			'roughnessFactor': material.roughness
 		}
