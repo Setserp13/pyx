@@ -2317,7 +2317,26 @@ class polyline(points, curve):
 			for t in v.constrained_delaunay_triangulation(epsilon)
 		])
 
+	def to_2d(self):	# Projects a planar polygon from N dimensions into 2D while preserving its shape.
 
+		origin = self[0]
+		
+		edges = self[1:] - origin	# Find two independent directions in the polygon.
+	
+		u = edges[0]
+		u /= np.linalg.norm(u)
+	
+		v = next(
+			edge - np.dot(edge, u) * u
+			for edge in edges[1:]
+			if np.linalg.norm(edge - np.dot(edge, u) * u) > 1e-12
+		)
+	
+		v /= np.linalg.norm(v)
+	
+		points = self - origin	# Project onto the 2D basis.
+	
+		return polyline(np.column_stack((points @ u, points @ v)), closed=True)
 
 
 
