@@ -256,29 +256,6 @@ class GLB:
 	
 		print("Saved", filename)
 
-	
-	"""def pack(self, filename):
-		json_chunk = json.dumps(self.gltf(), separators=(",", ":")).encode("utf-8")
-
-		json_chunk += b" " * (-len(json_chunk) % 4)
-
-		bin = self.buffers.children[0].bytes
-		bin += b"\x00" * (-len(bin) % 4)
-
-		magic = 0x46546C67
-		version = 2
-
-		total_length = (12 + 8 + len(json_chunk) + 8 + len(bin))
-
-		with open(filename, "wb") as f:
-			f.write(struct.pack("<III", magic, version, total_length))
-			f.write(struct.pack("<I4s", len(json_chunk), b"JSON"))
-			f.write(json_chunk)
-			f.write(struct.pack("<I4s", len(bin), b"BIN\0"))
-			f.write(bin)
-
-		print("Saved", filename)"""
-
 	def add_node(self, node):
 		result = { 'name': f'Node ({node.index})', 'children': [x.index for x in node.children], 'translation': node.position.tolist(), 'rotation': node.rotation.tolist(), 'scale': node.scale.tolist() }
 		if hasattr(node, 'attrib'):
@@ -287,7 +264,7 @@ class GLB:
 					result[k] = node.attrib[k].index	
 		self.resources['nodes'].append(result)
 
-	def add_mesh(self, mesh):
+	"""def add_mesh(self, mesh):
 		result = GLBElement(self.buffer, mode=4)
 		result.add('attributes/POSITION', mesh.vertices, 5126, 'VEC3').add('indices', triangles(mesh.indices), 5125, 'SCALAR', 34963)
 
@@ -300,7 +277,31 @@ class GLB:
 		if getattr(mesh, 'weights', None):
 			result.add('attributes/WEIGHTS_0', mesh.weights, 5126, 'VEC4')
 
-		self.resources['meshes'].append({ 'primitives': [ result ] })
+		self.resources['meshes'].append({ 'primitives': [ result ] })"""
+
+	def add_mesh(self, mesh):
+	
+		result = GLBElement(self.buffer, mode=4)
+	
+		result.add('attributes/POSITION', mesh.vertices, 5126, 'VEC3')
+		result.add('indices', triangles(mesh.indices), 5125, 'SCALAR', 34963)
+	
+		if len(mesh.uvs) > 0:
+			result.add('attributes/TEXCOORD_0', mesh.uvs, 5126, 'VEC2')
+	
+		if getattr(mesh, 'joints', None):
+			result.add('attributes/JOINTS_0', mesh.joints, 5125, 'VEC4')
+	
+		if getattr(mesh, 'weights', None):
+			result.add('attributes/WEIGHTS_0', mesh.weights, 5126, 'VEC4')
+	
+		if getattr(mesh, 'material', None):
+			result.add('material', self.add_material(mesh.material))
+	
+		self.resources['meshes'].append({
+			'primitives': [result]
+		})
+	
 
 	def add_skin(self, skin):
 		result = GLBElement(self.buffer, joints=[x.index for x in skin.joints])
@@ -477,6 +478,84 @@ class GLB:
 		self.resources['animations'].append(result)
 	
 		return result
+
+
+	def add_material(self, material):
+	
+		if not hasattr(self, '_materials'):
+			self._materials = {}
+	
+		key = id(material)
+	
+		if key in self._materials:
+			return self._materials[key]
+	
+		pbr = {
+			'baseColorFactor': [*material.albedo, 1.0],
+			'metallicFactor': material.metallic,
+			'roughnessFactor': material.roughness
+		}
+	
+		if material.albedo_texture:
+			pbr['baseColorTexture'] = {
+				'index': self.add_texture(material.albedo_texture)
+			}
+	
+		if material.metallic_roughness_texture:
+			pbr['metallicRoughnessTexture'] = {
+				'index': self.add_texture(material.metallic_roughness_texture)
+			}
+	
+		result = {
+			'name': material.name,
+			'pbrMetallicRoughness': pbr
+		}
+	
+		if material.normal_texture:
+			result['normalTexture'] = {
+				'index': self.add_texture(material.normal_texture)
+			}
+	
+		if material.ao_texture:
+			result['occlusionTexture'] = {
+				'index': self.add_texture(material.ao_texture)
+			}
+	
+		index = len(self.resources['materials'])
+		self.resources['materials'].append(result)
+	
+		self._materials[key] = index
+	
+		return index
+	
+	
+	def add_texture(self, path):
+	
+		if not hasattr(self, '_textures'):
+			self._textures = {}
+	
+		path = str(Path(path))
+	
+		if path in self._textures:
+			return self._textures[path]
+	
+		image_index = len(self.resources['images'])
+		texture_index = len(self.resources['textures'])
+	
+		self.resources['images'].append({
+			'uri': path
+		})
+	
+		self.resources['textures'].append({
+			'source': image_index,
+			'sampler': 0
+		})
+	
+		self._textures[path] = texture_index
+	
+		return texture_index
+
+
 
 
 
