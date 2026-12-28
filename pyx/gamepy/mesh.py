@@ -487,6 +487,9 @@ class GLB:
 
 	def add_material(self, material):
 	
+		if not isinstance(material, Material):
+			raise TypeError("Expected Material")
+	
 		if not hasattr(self, '_materials'):
 			self._materials = {}
 	
@@ -496,7 +499,7 @@ class GLB:
 			return self._materials[key]
 	
 		pbr = {
-			'baseColorFactor': [*material.albedo],
+			'baseColorFactor': [*material.albedo, 1.0],
 			'metallicFactor': material.metallic,
 			'roughnessFactor': material.roughness
 		}
