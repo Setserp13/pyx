@@ -206,7 +206,58 @@ class GLB:
 		buffer = Buffer(uri)
 		self.buffers.append(buffer)
 
+	def bin(self):
+		data = bytes(self.buffers.children[0].bytes)
+		return data + b"\x00" * (-len(data) % 4)
+	
 	def pack(self, filename):
+	
+		filename = Path(filename)
+		folder = filename.parent / filename.stem
+		folder.mkdir(parents=True, exist_ok=True)
+	
+		filename = folder / filename.name
+	
+		json_chunk = self.gltf()
+		bin_data = self.bin()
+	
+		if filename.suffix.lower() == ".gltf":
+	
+			bin_filename = filename.with_suffix(".bin")
+			json_chunk["buffers"][0]["uri"] = bin_filename.name
+	
+			with open(bin_filename, "wb") as f:
+				f.write(bin_data)
+	
+			with open(filename, "w", encoding="utf-8") as f:
+				json.dump(json_chunk, f, separators=(",", ":"))
+	
+		elif filename.suffix.lower() == ".glb":
+	
+			json_chunk["buffers"][0].pop("uri", None)
+	
+			json_data = json.dumps(
+				json_chunk, separators=(",", ":")
+			).encode("utf-8")
+	
+			json_data += b" " * (-len(json_data) % 4)
+	
+			total_length = 12 + 8 + len(json_data) + 8 + len(bin_data)
+	
+			with open(filename, "wb") as f:
+				f.write(struct.pack("<III", 0x46546C67, 2, total_length))
+				f.write(struct.pack("<I4s", len(json_data), b"JSON"))
+				f.write(json_data)
+				f.write(struct.pack("<I4s", len(bin_data), b"BIN\0"))
+				f.write(bin_data)
+	
+		else:
+			raise ValueError("Expected .glb or .gltf")
+	
+		print("Saved", filename)
+
+	
+	"""def pack(self, filename):
 		json_chunk = json.dumps(self.gltf(), separators=(",", ":")).encode("utf-8")
 
 		json_chunk += b" " * (-len(json_chunk) % 4)
@@ -226,7 +277,7 @@ class GLB:
 			f.write(struct.pack("<I4s", len(bin), b"BIN\0"))
 			f.write(bin)
 
-		print("Saved", filename)
+		print("Saved", filename)"""
 
 	def add_node(self, node):
 		result = { 'name': f'Node ({node.index})', 'children': [x.index for x in node.children], 'translation': node.position.tolist(), 'rotation': node.rotation.tolist(), 'scale': node.scale.tolist() }
