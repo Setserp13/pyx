@@ -210,11 +210,6 @@ class GLB:
 	def bin(self):
 		data = bytes(self.buffers.children[0].bytes)
 		return data + b"\x00" * (-len(data) % 4)
-	
-def bin(self):
-	data = bytes(self.buffers.children[0].bytes)
-	return data + b"\x00" * (-len(data) % 4)
-
 
 	def pack(self, filename):
 	
