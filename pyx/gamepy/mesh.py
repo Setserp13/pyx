@@ -678,7 +678,13 @@ class GLB:
 	
 	
 	def save_gltf(self, filename):
-		self.export_folder = filename.parent
+		filename = Path(filename)
+	
+		folder = filename.parent / filename.stem
+		folder.mkdir(parents=True, exist_ok=True)
+	
+		filename = folder / filename.name
+		self.export_folder = folder
 	
 		resources = self.export_resources(False)
 		json_chunk = self.gltf(resources)
@@ -697,6 +703,9 @@ class GLB:
 	
 	
 	def save_glb(self, filename):
+		filename = Path(filename)
+		filename.parent.mkdir(parents=True, exist_ok=True)
+	
 		self.export_folder = filename.parent
 	
 		resources = self.export_resources(True)
