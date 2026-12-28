@@ -56,7 +56,6 @@ def triangle_strip(count, start1=0, start2=None, closed=False):
 	return triangles(quad_strip(count, start1, start2, closed))
 
 
-
 """Buffer
 	└── BufferView
 		├── Accessor
@@ -64,27 +63,34 @@ def triangle_strip(count, start1=0, start2=None, closed=False):
 		└── Accessor"""
 
 class Buffer(Node):
+
 	def __init__(self, uri=None):
 		super().__init__()
 		self.uri = uri
 
-	def append(self, bytes, target=None):
-		view = BufferView(bytes, len(self.bytes), target)
-		super().append(view)
+	def append(self, data, target=None):
+		if isinstance(data, BufferView):
+			view = data
+			view.byte_offset = len(self.bytes)
+			super().append(view)
+		else:
+			view = BufferView(data, len(self.bytes), target)
+			super().append(view)
+
 		return view
 
 	@property
-	def bytes(self): return b"".join(x.bytes for x in self.children)
+	def bytes(self):
+		return b"".join(x.bytes for x in self.children)
 
 	def gltf(self):
 		return {
 			"byteLength": len(self.bytes),
-			**(
-				{"uri": self.uri}
-				if self.uri is not None
-				else {}
-			)
+			**({"uri": self.uri} if self.uri is not None else {})
 		}
+
+
+
 
 class BufferView(Node):
 	ARRAY_BUFFER = 34962	#vertex data (positions, normals, tangents, UVs, colors, joints, weights etc.)
@@ -217,7 +223,7 @@ class GLB:
 		data = bytes(self.buffers.children[0].bytes)
 		return data + b"\x00" * (-len(data) % 4)
 
-	def pack(self, filename):
+	"""def pack(self, filename):
 	
 		filename = Path(filename)
 		json_chunk = self.gltf()
@@ -260,8 +266,64 @@ class GLB:
 		else:
 			raise ValueError("Expected .glb or .gltf")
 	
+		print("Saved", filename)"""
+
+	def export(self, filename):
+		filename = Path(filename)
+	
+		match filename.suffix.lower():
+			case ".gltf":
+				self.is_glb = False
+				self.save_gltf(filename)
+			case ".glb":
+				self.is_glb = True
+				self.save_glb(filename)
+			case _:
+				raise ValueError("Expected .glb or .gltf")
+	
+	
+	def save_gltf(self, filename):
+		self.export_folder = filename.parent
+		json_chunk = self.gltf()
+		bin_data = self.bin()
+	
+		bin_filename = filename.with_suffix(".bin")
+		json_chunk["buffers"][0]["uri"] = bin_filename.name
+	
+		with open(bin_filename, "wb") as f:
+			f.write(bin_data)
+	
+		with open(filename, "w", encoding="utf-8") as f:
+			json.dump(json_chunk, f, separators=(",", ":"))
+	
+		print("Saved", filename)
+	
+	
+	def save_glb(self, filename):
+		self.export_folder = filename.parent
+		json_chunk = self.gltf()
+		bin_data = self.bin()
+	
+		json_chunk["buffers"][0].pop("uri", None)
+	
+		json_data = json.dumps(
+			json_chunk, separators=(",", ":")
+		).encode("utf-8")
+	
+		json_data += b" " * (-len(json_data) % 4)
+	
+		total_length = 12 + 8 + len(json_data) + 8 + len(bin_data)
+	
+		with open(filename, "wb") as f:
+			f.write(struct.pack("<III", 0x46546C67, 2, total_length))
+			f.write(struct.pack("<I4s", len(json_data), b"JSON"))
+			f.write(json_data)
+			f.write(struct.pack("<I4s", len(bin_data), b"BIN\0"))
+			f.write(bin_data)
+	
 		print("Saved", filename)
 
+	
 	def add_node(self, node):
 		result = { 'name': f'Node ({node.index})', 'children': [x.index for x in node.children], 'translation': node.position.tolist(), 'rotation': node.rotation.tolist(), 'scale': node.scale.tolist() }
 		if hasattr(node, 'attrib'):
@@ -269,21 +331,6 @@ class GLB:
 				if k in node.attrib:
 					result[k] = node.attrib[k].index	
 		self.resources['nodes'].append(result)
-
-	"""def add_mesh(self, mesh):
-		result = GLBElement(self.buffer, mode=4)
-		result.add('attributes/POSITION', mesh.vertices, 5126, 'VEC3').add('indices', triangles(mesh.indices), 5125, 'SCALAR', 34963)
-
-		if len(mesh.uvs) > 0:
-			result.add('attributes/TEXCOORD_0', mesh.uvs, 5126, 'VEC2')
-
-		if getattr(mesh, 'joints', None):
-			result.add('attributes/JOINTS_0', mesh.joints, 5125, 'VEC4')
-
-		if getattr(mesh, 'weights', None):
-			result.add('attributes/WEIGHTS_0', mesh.weights, 5126, 'VEC4')
-
-		self.resources['meshes'].append({ 'primitives': [ result ] })"""
 
 	def add_mesh(self, mesh):
 	
@@ -486,8 +533,59 @@ class GLB:
 		return result
 
 
-	def add_material(self, material):
+	def add_texture(self, path):
+		if not hasattr(self, '_textures'):
+			self._textures = {}
 	
+		path = Path(path).resolve()
+		key = str(path)
+	
+		if key in self._textures:
+			return self._textures[key]
+	
+		image_index = len(self.resources['images'])
+		texture_index = len(self.resources['textures'])
+	
+		if self.is_glb:
+			data = path.read_bytes()
+	
+			# Align image data to 4 bytes.
+			padding = (-len(self.buffer.bytes)) % 4
+			if padding:
+				self.buffer.append(b'\0' * padding)
+	
+			view = self.buffer.append(data)
+	
+			self.resources['images'].append({
+				'bufferView': len(self.buffer.children) - 1,
+				'mimeType': {
+					'.png': 'image/png',
+					'.jpg': 'image/jpeg',
+					'.jpeg': 'image/jpeg'
+				}[path.suffix.lower()]
+			})
+	
+		else:
+			folder = self.export_folder / 'textures'
+			folder.mkdir(parents=True, exist_ok=True)
+	
+			destination = folder / path.name
+			if not destination.exists():
+				shutil.copy2(path, destination)
+	
+			self.resources['images'].append({
+				'uri': f'textures/{path.name}'
+			})
+	
+		self.resources['textures'].append({
+			'source': image_index,
+			'sampler': 0
+		})
+	
+		self._textures[key] = texture_index
+		return texture_index
+	
+	def add_material(self, material):
 		if not isinstance(material, Material):
 			raise TypeError("Expected Material")
 	
@@ -499,8 +597,11 @@ class GLB:
 		if key in self._materials:
 			return self._materials[key]
 	
+		albedo = list(material.albedo)
+		albedo = (albedo + [1.0])[:4]
+	
 		pbr = {
-			'baseColorFactor': list(material.albedo),
+			'baseColorFactor': albedo,
 			'metallicFactor': material.metallic,
 			'roughnessFactor': material.roughness
 		}
@@ -532,48 +633,9 @@ class GLB:
 	
 		index = len(self.resources['materials'])
 		self.resources['materials'].append(result)
-	
 		self._materials[key] = index
 	
 		return index
-	
-	
-	def add_texture(self, path):
-	
-		if not hasattr(self, '_textures'):
-			self._textures = {}
-	
-		path = Path(path).resolve()
-		key = str(path)
-	
-		if key in self._textures:
-			return self._textures[key]
-	
-		folder = self.export_folder / "textures"
-		folder.mkdir(parents=True, exist_ok=True)
-	
-		destination = folder / path.name
-	
-		if not destination.exists():
-			shutil.copy2(path, destination)
-	
-		image_index = len(self.resources['images'])
-		texture_index = len(self.resources['textures'])
-	
-		self.resources['images'].append({
-			'uri': f'textures/{path.name}'
-		})
-	
-		self.resources['textures'].append({
-			'source': image_index,
-			'sampler': 0
-		})
-	
-		self._textures[key] = texture_index
-	
-		return texture_index
-
-
 
 
 
