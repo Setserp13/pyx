@@ -256,8 +256,8 @@ class GLB:
 		
 		# Hierarchy:
 		# Parent node
-		# ├── Mesh node (has [mesh, skin] in attrib)
-		# └── Skin node (Joint 0)
+		# ├── Mesh node (attrib: mesh, skin) - must be the first child
+		# └── Joint 0
 		#     └── Joint 1
 		#         └── Joint 2
 		
