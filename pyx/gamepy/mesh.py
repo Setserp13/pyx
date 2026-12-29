@@ -199,23 +199,6 @@ class GLB:
 	@property
 	def buffer(self): return self.buffers.children[0]
 
-	"""def gltf(self):
-		json_chunk = {
-			"asset": {"version": "2.0"},
-			"scene": 0,
-
-			**self.resources,
-
-			"buffers": [],
-			"bufferViews": [],
-			"accessors": []
-		}
-
-		for x in self.buffers.descendants:
-			json_chunk[{ 'Buffer': 'buffers', 'BufferView': 'bufferViews', 'Accessor': 'accessors' }[x.__class__.__name__]].append(x.gltf())
-
-		return json_chunk"""
-
 	def add_buffer(self, uri=None):
 		buffer = Buffer(uri)
 		self.buffers.append(buffer)
@@ -256,10 +239,18 @@ class GLB:
 		})
 	
 
-	def add_skin(self, skin):
+	"""def add_skin(self, skin):
 		result = GLBElement(self.buffer, joints=[x.index for x in skin.joints])
-		self.resources['skins'].append(result.add('inverseBindMatrices', [x.inv_TRS_to(skin.joints[0]).T for x in skin.joints], 5126, 'MAT4'))
+		self.resources['skins'].append(result.add('inverseBindMatrices', [x.inv_TRS_to(skin.joints[0]).T for x in skin.joints], 5126, 'MAT4'))"""
 
+	def add_skin(self, skin):
+		root = skin.joints[0]
+		result = GLBElement(self.buffer, joints=[x.index for x in skin.joints])
+	
+		matrices = [np.eye(4) if x is root else x.inv_TRS_to(root).T for x in skin.joints]
+	
+		self.resources['skins'].append(result.add('inverseBindMatrices', matrices, 5126, 'MAT4'))
+	
 	def add_animation(self, animations, fps=30, interpolation='CUBICSPLINE', name='Animation'):
 		"""
 		Export PropertyTweener objects into a glTF animation.
