@@ -786,7 +786,7 @@ class ball(shape):
 		angles = coords[1:] * np.pi
 		angles[-1] *= 2
 
-		return self.center + hyperspherical_to_cartesian(r, angles)
+		return self.center + npx.hyperspherical_to_cartesian(r, angles)
 
 	def normal_at(self, point):  # Returns the outward normal (not normalized)
 		return np.asarray(point) - self.center
