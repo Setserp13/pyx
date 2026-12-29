@@ -798,7 +798,7 @@ class ball(shape):
 		subdivisions = np.broadcast_to(subdivisions, self.dim - 1)
 	
 		return [
-			self.point_at(1.0, *angles)
+			self.point_at([1.0, *angles])
 			for angles in itertools.product(
 				*(np.linspace(0.0, 1.0, n + 1) for n in subdivisions)
 			)
