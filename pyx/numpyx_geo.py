@@ -794,7 +794,15 @@ class ball(shape):
 	def unit_normal_at(self, point):  # Returns the normalized outward normal
 		return npx.normalize(self.normal_at(point))
 
-
+	def surface_points(self, subdivisions=16):
+		subdivisions = np.broadcast_to(subdivisions, self.dim - 1)
+	
+		return [
+			self.point_at(1.0, *angles)
+			for angles in itertools.product(
+				*(np.linspace(0.0, 1.0, n + 1) for n in subdivisions)
+			)
+		]
 
 
 
@@ -3367,12 +3375,12 @@ def on_circle(n, r=1.0, center=np.zeros(2), start=0.0):	#regular polygon
 def on_arc(n, r=1.0, center=np.zeros(2), start=0.0, size=2.0 * math.pi):
 	return polyline([npx.polar_to_cartesian(r, start + size * (i / (n - 1))) + center for i in range(n)])
 
-def on_sphere(radius=1.0, stacks=16, slices=32, center=np.zeros(3)):
+"""def on_sphere(radius=1.0, stacks=16, slices=32, center=np.zeros(3)):
 	v = []
 	for theta in npx.subdivide(0.0, math.pi, stacks):
 		for phi in npx.subdivide(0.0, math.pi * 2.0, slices):
 			v.append(npx.spherical_to_cartesian(radius, theta, phi) + center)
-	return v
+	return v"""
 
 
 
