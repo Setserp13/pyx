@@ -889,7 +889,7 @@ def auto_uv(mesh, scale=1.0):	#automatic planar UV mapping based on face orienta
 
 	for i, face in enumerate(mesh.faces):
 
-		normal = mesh.face_normal(i)
+		normal = face.unit_normal	#mesh.face_normal(i)
 		axis = np.argmax(np.abs(normal))
 
 		if axis == 0:
