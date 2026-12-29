@@ -270,7 +270,7 @@ class GLB:
 	def add_skin(self, skin):
 		result = GLBElement(self.buffer, joints=[x.index for x in skin.joints])
 	
-		matrices = [np.linalg.inv(x.TRS_to(None)) for x in skin.joints]
+		matrices = [np.linalg.inv(x.TRS_to(None)).T for x in skin.joints]
 	
 		self.resources['skins'].append(
 			result.add('inverseBindMatrices', matrices, 5126, 'MAT4')
@@ -720,34 +720,6 @@ class GLBElement(dict):
 		return self
 
 
-
-
-
-"""def to_glb(root):
-
-	result = {'node': [], 'mesh': [], 'skin': []}
-
-	for node in [root, *root.descendants]:
-		if node not in result['node']:
-			node.index = len(result['node'])
-			result['node'].append(node)
-
-			if hasattr(node, 'attrib'):
-				for key in ('mesh', 'skin'):
-					if key in node.attrib:
-						obj = node.attrib[key]
-
-						if all(obj is not item for item in result[key]):
-							obj.index = len(result[key])
-							result[key].append(obj)
-
-	glb = GLB()
-
-	for key, items in result.items():
-		for item in items:
-			getattr(glb, f'add_{key}')(item)
-
-	return glb"""
 
 def to_glb(root):
 
