@@ -243,10 +243,7 @@ class GLB:
 	
 		result = GLBElement(self.buffer, joints=[x.index for x in skin.joints])
 	
-		matrices = [
-			x.inv_TRS_to(mesh).T
-			for x in skin.joints
-		]
+		matrices = [ np.eye(4) for x in skin.joints ]
 	
 		self.resources['skins'].append(
 			result.add('inverseBindMatrices', matrices, 5126, 'MAT4')
