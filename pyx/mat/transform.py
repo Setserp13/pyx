@@ -204,7 +204,7 @@ class quaternion(np.ndarray):
 	def from_axis_angle(axis, angle):
 		axis = npx.normalize(axis)
 		s = np.sin(angle * 0.5)
-		return np.array([axis[0] * s, axis[1] * s, axis[2] * s, np.cos(angle * 0.5)], dtype=float)
+		return quaternion([axis[0] * s, axis[1] * s, axis[2] * s, np.cos(angle * 0.5)])
 
 	@staticmethod
 	def align_vector(local_vec, world_vec):
