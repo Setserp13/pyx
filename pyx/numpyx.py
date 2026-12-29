@@ -422,6 +422,42 @@ def cartesian_to_cylindrical(x, y, z):
 	return np.array([*cartesian_to_polar(x, y), z])
 
 
+def hyperspherical_to_cartesian(r, angles):	# 2D: Polar | 3D: Spherical | 4D+: Hyperspherical
+	angles = np.asarray(angles, dtype=float)
+	n = len(angles) + 1
+
+	coords = np.empty(n)
+	sines = np.sin(angles)
+
+	coords[0] = r * np.prod(sines)
+
+	for i in range(n - 1):
+		coords[i] = r * np.prod(sines[:i]) * np.cos(angles[i])
+
+	coords[-1] = r * np.prod(sines)
+
+	return coords
+
+
+def cartesian_to_hyperspherical(point):
+	point = np.asarray(point, dtype=float)
+	n = len(point)
+
+	r = np.linalg.norm(point)
+	angles = np.zeros(n - 1)
+
+	for i in range(n - 2):
+		angles[i] = np.arccos(
+			point[i] / np.linalg.norm(point[i:])
+		)
+
+	angles[-1] = np.arctan2(point[-1], point[-2])
+
+	return r, angles
+
+
+
+
 
 #def random_on_sphere(r): return spherical_to_cartesian(r, random.uniform(0, 2 * math.pi), random.uniform(0, 2 * math.pi))
 #def random_in_sphere(r): return random_on_sphere(lerp(0., r, math.sqrt(random.random())))	#random.uniform(0, r))
