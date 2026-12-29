@@ -745,6 +745,13 @@ class Skin():
 	def __init__(self, joints=None):
 		self.joints = [] if joints is None else joints	# list[ list[Node2D or Node3D] ]
 
+def skinned_mesh(mesh, skin):
+	parent = Node3D()
+	mesh_node = Node3D().set(mesh=mesh, skin=skin)
+	parent.extend([mesh_node, skin.joints[0]])
+	return parent
+
+
 
 
 #MESHING
