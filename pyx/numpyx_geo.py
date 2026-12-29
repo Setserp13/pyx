@@ -1553,9 +1553,9 @@ class Mesh(points):	#):
 			result.add_face(x)
 		return result
 
-	def face_normal(self, i):
+	"""def face_normal(self, i):
 		return self.face(i).normal
-		"""pts = self.face(i)
+		pts = self.face(i)
 		n = np.zeros(3)
 
 		for i in range(len(pts)):
@@ -1569,8 +1569,13 @@ class Mesh(points):	#):
 		return npx.normalize(n)"""
 
 	@property
-	def face_normals(self):	#uniform
-		return [self.face_normal(i) for i in range(len(self.indices))]
+	def face_unit_normals(self):  # uniform
+		return [x.unit_normal for x in self.faces]
+	
+	@property
+	def face_normals(self):  # area-weighted
+		return [x.normal for x in self.faces]
+		#return [self.face_normal(i) for i in range(len(self.indices))]
 
 	@property
 	def normal(self):	#constant, one normal for the entire mesh
@@ -2130,19 +2135,21 @@ class polyline(points, curve):
 		return node"""
 
 	@property
-	def normal(vertices):	# Find the polygon normal using Newell's method
-		vertices = np.asarray(vertices, dtype=float)
-
+	def normal(vertices):  # Newell's method
 		normal = np.zeros(3)
-
+	
 		for a, b in zip(vertices, np.roll(vertices, -1, axis=0)):
 			normal += np.cross(a, b)
-
-		return normal / np.linalg.norm(normal)
+	
+		return normal
+	
+	@property
+	def unit_normal(vertices):
+		return vertices.normal / np.linalg.norm(vertices.normal)
 	
 	@property
 	def orthonormal_frame(self):
-		return orthonormal_frame(self.mean(axis=0), self.normal, reference=self[1] - self[0])
+		return orthonormal_frame(self.mean(axis=0), self.unit_normal, reference=self[1] - self[0])
 
 	def to_node3d(polygon):
 		node = polygon.orthonormal_frame
