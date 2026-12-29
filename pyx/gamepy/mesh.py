@@ -215,7 +215,7 @@ class GLB:
 					result[k] = node.attrib[k].index	
 		self.resources['nodes'].append(result)
 
-	def add_mesh(self, mesh):
+	"""def add_mesh(self, mesh):
 	
 		result = GLBElement(self.buffer, mode=4)
 	
@@ -239,10 +239,34 @@ class GLB:
 		})
 	
 
-	"""def add_skin(self, skin):
+	def add_skin(self, skin):
 		result = GLBElement(self.buffer, joints=[x.index for x in skin.joints])
 		self.resources['skins'].append(result.add('inverseBindMatrices', [x.inv_TRS_to(skin.joints[0]).T for x in skin.joints], 5126, 'MAT4'))"""
 
+
+	def add_mesh(self, mesh):
+	
+		result = GLBElement(self.buffer, mode=4)
+	
+		result.add('attributes/POSITION', mesh.vertices, 5126, 'VEC3')
+		result.add('indices', triangles(mesh.indices), 5125, 'SCALAR', 34963)
+	
+		if len(mesh.uvs) > 0:
+			result.add('attributes/TEXCOORD_0', mesh.uvs, 5126, 'VEC2')
+	
+		if getattr(mesh, 'joints', None):
+			result.add('attributes/JOINTS_0', mesh.joints, 5123, 'VEC4')
+	
+		if getattr(mesh, 'weights', None):
+			result.add('attributes/WEIGHTS_0', mesh.weights, 5126, 'VEC4')
+	
+		if getattr(mesh, 'material', None):
+			result['material'] = self.add_material(mesh.material)
+	
+		self.resources['meshes'].append({
+			'primitives': [result]
+		})
+	
 	def add_skin(self, skin):
 		root = skin.joints[0]
 		result = GLBElement(self.buffer, joints=[x.index for x in skin.joints])
