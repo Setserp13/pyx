@@ -73,28 +73,6 @@ def skew(v):
 		[-y, x, 0]
 	])
 
-"""class Matrix:
-
-	@staticmethod
-	def decompose(matrix):	#decompose T R S
-		dim = matrix.shape[0] - 1
-		position = matrix[:dim, dim].copy()
-	
-		basis = matrix[:dim, :dim]
-		u, singular_values, vt = np.linalg.svd(basis)
-	
-		rotation = u @ vt
-		scale = np.diag(rotation.T @ basis).copy()
-	
-		# Keep the rotation matrix orientation-preserving.
-		if np.linalg.det(rotation) < 0:
-			u[:, -1] *= -1
-			rotation = u @ vt
-			scale = np.diag(rotation.T @ basis).copy()
-	
-		return position, rotation, scale	#(dim,), (dim, dim), (dim,)"""
-
-
 class quaternion(np.ndarray):
 	
 	def __new__(cls, input_array):
@@ -413,8 +391,8 @@ class Transform(Node):
 			result = node.TRS @ result
 			node = node.parent
 	
-		if node != parent:
-			raise ValueError("The specified node is not an ancestor")
+		#if node != parent:
+		#	raise ValueError("The specified node is not an ancestor")
 	
 		return result
 
