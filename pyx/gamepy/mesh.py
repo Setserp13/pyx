@@ -224,53 +224,6 @@ class GLB:
 		data = bytes(self.buffers.children[0].bytes)
 		return data + b"\x00" * (-len(data) % 4)
 
-	"""def pack(self, filename):
-	
-		filename = Path(filename)
-		json_chunk = self.gltf()
-		bin_data = self.bin()
-	
-		if filename.suffix.lower() == ".gltf":
-	
-			folder = filename.parent / filename.stem
-			folder.mkdir(parents=True, exist_ok=True)
-			filename = folder / filename.name
-	
-			bin_filename = filename.with_suffix(".bin")
-			json_chunk["buffers"][0]["uri"] = bin_filename.name
-	
-			with open(bin_filename, "wb") as f:
-				f.write(bin_data)
-	
-			with open(filename, "w", encoding="utf-8") as f:
-				json.dump(json_chunk, f, separators=(",", ":"))
-	
-		elif filename.suffix.lower() == ".glb":
-	
-			json_chunk["buffers"][0].pop("uri", None)
-	
-			json_data = json.dumps(
-				json_chunk, separators=(",", ":")
-			).encode("utf-8")
-	
-			json_data += b" " * (-len(json_data) % 4)
-	
-			total_length = 12 + 8 + len(json_data) + 8 + len(bin_data)
-	
-			with open(filename, "wb") as f:
-				f.write(struct.pack("<III", 0x46546C67, 2, total_length))
-				f.write(struct.pack("<I4s", len(json_data), b"JSON"))
-				f.write(json_data)
-				f.write(struct.pack("<I4s", len(bin_data), b"BIN\0"))
-				f.write(bin_data)
-	
-		else:
-			raise ValueError("Expected .glb or .gltf")
-	
-		print("Saved", filename)"""
-
-
-	
 	def add_node(self, node):
 		result = { 'name': f'Node ({node.index})', 'children': [x.index for x in node.children], 'translation': node.position.tolist(), 'rotation': node.rotation.tolist(), 'scale': node.scale.tolist() }
 		if hasattr(node, 'attrib'):
@@ -997,7 +950,7 @@ def solidify(mesh, thickness=0.2, offset=0.0, epsilon=1e-8):
 
 		seen.add(key)
 
-	# Calculate face normals and vertex normals
+	"""# Calculate face normals and vertex normals
 	normals = np.zeros_like(vertices)
 	edges = defaultdict(list)
 
@@ -1021,7 +974,23 @@ def solidify(mesh, thickness=0.2, offset=0.0, epsilon=1e-8):
 			normals[i] += n
 
 		for a, b in zip(face, face[1:] + face[:1]):
+			edges[tuple(sorted((a, b)))].append((a, b, fi))"""
+
+	# Calculate face normals and vertex normals
+	normals = np.zeros_like(vertices)
+	edges = defaultdict(list)
+	
+	for fi, (face, n) in enumerate(zip(faces, mesh.face_normals)):
+	
+		if np.linalg.norm(n) < epsilon:
+			raise ValueError("Degenerate face detected")
+	
+		normals[face] += n
+	
+		for a, b in zip(face, face[1:] + face[:1]):
 			edges[tuple(sorted((a, b)))].append((a, b, fi))
+
+	
 
 	# Validate topology
 	for edge, uses in edges.items():
