@@ -255,8 +255,8 @@ class GLB:
 	def add_skin(self, skin):
 		
 		# Hierarchy:
-		# Parent node (mesh + skin)
-		# ├── Mesh node
+		# Parent node
+		# ├── Mesh node (has [mesh, skin] in attrib)
 		# └── Skin node (Joint 0)
 		#     └── Joint 1
 		#         └── Joint 2
