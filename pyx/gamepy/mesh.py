@@ -215,11 +215,6 @@ class GLB:
 					result[k] = node.attrib[k].index	
 		self.resources['nodes'].append(result)
 
-	"""def add_skin(self, skin):
-		result = GLBElement(self.buffer, joints=[x.index for x in skin.joints])
-		self.resources['skins'].append(result.add('inverseBindMatrices', [x.inv_TRS_to(skin.joints[0]).T for x in skin.joints], 5126, 'MAT4'))"""
-
-
 	def add_mesh(self, mesh):
 	
 		result = GLBElement(self.buffer, mode=4)
@@ -242,11 +237,20 @@ class GLB:
 		self.resources['meshes'].append({
 			'primitives': [result]
 		})
+
+	"""def add_skin(self, skin):
+		result = GLBElement(self.buffer, joints=[x.index for x in skin.joints])
+		self.resources['skins'].append(result.add('inverseBindMatrices', [x.inv_TRS_to(skin.joints[0]).T for x in skin.joints], 5126, 'MAT4'))"""
+
 	
 	def add_skin(self, skin):
+		root = skin.joints[0]
 		result = GLBElement(self.buffer, joints=[x.index for x in skin.joints])
 	
-		matrices = [np.linalg.inv(x.TRS_to(None)).T for x in skin.joints]
+		matrices = [
+			np.linalg.inv(x.TRS_to(root)).T if x is not root else np.eye(4)
+			for x in skin.joints
+		]
 	
 		self.resources['skins'].append(
 			result.add('inverseBindMatrices', matrices, 5126, 'MAT4')
