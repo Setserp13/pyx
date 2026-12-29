@@ -722,7 +722,7 @@ class GLBElement(dict):
 
 
 
-def to_glb(root):
+"""def to_glb(root):
 
 	result = {'node': [], 'mesh': [], 'skin': []}
 
@@ -746,9 +746,32 @@ def to_glb(root):
 		for item in items:
 			getattr(glb, f'add_{key}')(item)
 
+	return glb"""
+
+def to_glb(root):
+
+	result = {'node': [], 'mesh': [], 'skin': []}
+
+	for node in [root, *root.descendants]:
+		if all(node is not x for x in result['node']):
+			node.index = len(result['node'])
+			result['node'].append(node)
+
+			if hasattr(node, 'attrib'):
+				for key in ('mesh', 'skin'):
+					obj = node.attrib.get(key)
+
+					if obj is not None and all(obj is not x for x in result[key]):
+						obj.index = len(result[key])
+						result[key].append(obj)
+
+	glb = GLB()
+
+	for key, items in result.items():
+		for item in items:
+			getattr(glb, f'add_{key}')(item)
+
 	return glb
-
-
 
 class Skin():
 	def __init__(self, joints=None):
