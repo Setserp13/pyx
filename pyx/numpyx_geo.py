@@ -2075,7 +2075,7 @@ class polyline(points, curve):
 		#print(len(result))
 		return result
 
-	def to_node3d(polygon):
+	"""def to_node3d(polygon):
 		vertices = np.asarray(polygon, dtype=float)
 	
 		# Centroid
@@ -2104,8 +2104,38 @@ class polyline(points, curve):
 		node.euler = quaternion.from_matrix(basis).to_euler()	# Convert rotation matrix to Euler angles
 		node.shape = polyline(vertices_2d, closed=True)	#vertices_2d[::-1], closed=True)	#reversed
 	
+		return node"""
+
+	@property
+	def orthonormal_frame(vertices):
+		vertices = np.asarray(vertices, dtype=float)
+
+		position = vertices.mean(axis=0)
+
+		# Find the polygon normal using Newell's method
+		normal = np.zeros(3)
+		for a, b in zip(vertices, np.roll(vertices, -1, axis=0)):
+			normal += np.cross(a - position, b - position)
+		normal /= np.linalg.norm(normal)
+
+		# Build an orthonormal basis in the polygon's plane
+		u = vertices[1] - vertices[0]
+		u -= normal * np.dot(u, normal)
+		u /= np.linalg.norm(u)
+		v = np.cross(normal, u)
+
+		node = Node3D(position=position)
+		node.euler = quaternion.from_matrix(
+			np.column_stack((u, v, normal))
+		).to_euler()
+
 		return node
 
+	def to_node3d(polygon):
+		node = polygon.orthonormal_frame
+		node.shape = polygon.to_2d(centered=True)	# Project vertices into 2D coordinates centered at (0, 0)
+		return node
+	
 	def round(self, radii=.5):
 		angles = self.vertex_angles
 	
@@ -2317,7 +2347,7 @@ class polyline(points, curve):
 			for t in v.constrained_delaunay_triangulation(epsilon)
 		])
 
-	def to_2d(self):	# Projects a planar polygon from N dimensions into 2D while preserving its shape.
+	def to_2d(self, centered=False):	# Projects a planar polygon from N dimensions into 2D while preserving its shape.
 
 		origin = self[0]
 		
@@ -2335,8 +2365,13 @@ class polyline(points, curve):
 		v /= np.linalg.norm(v)
 	
 		points = self - origin	# Project onto the 2D basis.
-	
-		return polyline(np.column_stack((points @ u, points @ v)), closed=True)
+
+		points = np.column_stack((points @ u, points @ v))
+
+		if centered:
+			points -= points.mean(axis=0)
+		
+		return polyline(points, closed=True)
 
 
 
