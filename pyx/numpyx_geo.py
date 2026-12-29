@@ -1664,6 +1664,28 @@ class angle(points):	#list):
 		start, end = [math.atan2(x[1] - center[1], x[0] - center[0]) for x in p]
 		return circular_arc(center, r, start, end)
 
+
+def orthonormal_frame(point, normal, reference=None):
+	# Normal must be a normalized vector.
+
+	# Reference determines the orientation of local X around the normal.
+	if reference is None:
+		reference = np.eye(3)[np.argmin(np.abs(normal))]
+
+	u = np.asarray(reference, dtype=float)
+	u -= normal * np.dot(u, normal)
+	u /= np.linalg.norm(u)
+
+	v = np.cross(normal, u)
+
+	# Local X = u, Y = v, Z = normal.
+	node = Node3D(position=point)
+	node.euler = quaternion.from_matrix(np.column_stack((u, v, normal))).to_euler()
+
+	return node
+
+
+
 class polyline(points, curve):
 
 	def __new__(cls, input_array, closed=True):
@@ -2107,29 +2129,19 @@ class polyline(points, curve):
 		return node"""
 
 	@property
-	def orthonormal_frame(vertices):
+	def normal(vertices):	# Find the polygon normal using Newell's method
 		vertices = np.asarray(vertices, dtype=float)
 
-		position = vertices.mean(axis=0)
-
-		# Find the polygon normal using Newell's method
 		normal = np.zeros(3)
+
 		for a, b in zip(vertices, np.roll(vertices, -1, axis=0)):
-			normal += np.cross(a - position, b - position)
-		normal /= np.linalg.norm(normal)
+			normal += np.cross(a, b)
 
-		# Build an orthonormal basis in the polygon's plane
-		u = vertices[1] - vertices[0]
-		u -= normal * np.dot(u, normal)
-		u /= np.linalg.norm(u)
-		v = np.cross(normal, u)
-
-		node = Node3D(position=position)
-		node.euler = quaternion.from_matrix(
-			np.column_stack((u, v, normal))
-		).to_euler()
-
-		return node
+		return normal / np.linalg.norm(normal)
+	
+	@property
+	def orthonormal_frame(self):
+		return orthonormal_frame(self.mean(axis=0), self.normal, reference=self[1] - self[0])
 
 	def to_node3d(polygon):
 		node = polygon.orthonormal_frame
@@ -2372,7 +2384,6 @@ class polyline(points, curve):
 			points -= points.mean(axis=0)
 		
 		return polyline(points, closed=True)
-
 
 
 class polygon:
