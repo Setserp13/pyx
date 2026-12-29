@@ -466,6 +466,17 @@ class rect2(rect):
 
 def rect3(x, y, z, width, height, depth): return rect(np.array([x, y, z]), np.array([width, height, depth]))
 
+def hypercube(length, dim):  # Creates a dim-dimensional cube with equal side lengths
+	return rect(np.zeros(dim), np.ones(dim) * length)
+
+def square(length):  # 2D hypercube
+	return hypercube(length, 2)
+
+def cube(length):  # 3D hypercube
+	return hypercube(length, 3)
+
+
+
 class grid:
 	def __init__(self, cell_size, offset=None, cell_gap=None):
 		self.cell_size = np.array(cell_size)
@@ -756,6 +767,35 @@ class ball(shape):
 
 	def contains_point(self, point, epsilon=1e-12):
 		return np.linalg.norm(np.asarray(point) - self.center) <= self.radius + epsilon
+
+	def random_point(self):  # Uniform random point inside the n-sphere
+		r = self.radius * np.random.random() ** (1 / self.dim)
+		return ball(self.center, r).random_point_on_surface()
+
+	def random_point_on_surface(self):  # Uniform random point on the n-sphere surface
+		direction = np.random.normal(size=self.dim)
+		direction /= np.linalg.norm(direction)
+
+		return self.center + direction * self.radius
+
+	def point_at(self, coords):  # coords: normalized coordinates in [0, 1] (first component = radius, remaining components = hyperspherical angles)
+		coords = np.asarray(coords, dtype=float)
+
+		r = self.radius * coords[0] ** (1 / self.ndim)
+
+		angles = coords[1:] * np.pi
+		angles[-1] *= 2
+
+		return self.center + hyperspherical_to_cartesian(r, angles)
+
+	def normal_at(self, point):  # Returns the outward normal (not normalized)
+		return np.asarray(point) - self.center
+
+	def unit_normal_at(self, point):  # Returns the normalized outward normal
+		return npx.normalize(self.normal_at(point))
+
+
+
 
 
 class circle(ball, curve):	#disk
