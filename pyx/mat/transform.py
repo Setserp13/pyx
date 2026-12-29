@@ -96,6 +96,7 @@ def skew(v):
 
 
 class quaternion(np.ndarray):
+	
 	def __new__(cls, input_array):
 		obj = np.asarray(input_array).view(cls)
 		return obj
@@ -214,7 +215,7 @@ class quaternion(np.ndarray):
 		# Caso especial: já alinhados
 		dot = np.dot(a, b)
 		if dot > 0.999999:
-			return np.array([1, 0, 0, 0], float)  # identidade
+			return quaternion([1., 0., 0., 0.])  # identity
 	
 		# Caso especial: opostos → rotação 180° em qualquer eixo perpendicular
 		if dot < -0.999999:
@@ -227,6 +228,7 @@ class quaternion(np.ndarray):
 		angle = np.arccos(np.clip(dot, -1.0, 1.0))	# Ângulo = distância angular entre os vetores
 		return quaternion.from_axis_angle(axis, angle)	# Quaternion final
 
+quaternion.identity = quaternion([1., 0., 0., 0.])
 
 
 class Basis(np.ndarray):
