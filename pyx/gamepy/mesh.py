@@ -173,6 +173,14 @@ class Accessor(Node):
 
 
 
+def inverse_bind_matrices(mesh, skin):
+	return [
+		joint.inv_global_TRS @ mesh.global_TRS
+		for joint in skin.joints
+	]
+
+
+
 class GLB:
 	def __init__(self):
 		self.buffers = Node(children=[Buffer()])
@@ -238,12 +246,6 @@ class GLB:
 			'primitives': [result]
 		})
 
-	def inverse_bind_matrices(mesh, skin):
-		return [
-			joint.inv_global_TRS @ mesh.global_TRS
-			for joint in skin.joints
-		]
-	
 	def add_skin(self, skin):
 		mesh = skin.joints[0].parent
 	
