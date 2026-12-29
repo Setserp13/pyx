@@ -1554,7 +1554,8 @@ class Mesh(points):	#):
 		return result
 
 	def face_normal(self, i):
-		pts = self.face(i)
+		return self.face(i).normal
+		"""pts = self.face(i)
 		n = np.zeros(3)
 
 		for i in range(len(pts)):
@@ -1565,7 +1566,7 @@ class Mesh(points):	#):
 			n[1] += (p0[2] - p1[2]) * (p0[0] + p1[0])
 			n[2] += (p0[0] - p1[0]) * (p0[1] + p1[1])
 
-		return npx.normalize(n)
+		return npx.normalize(n)"""
 
 	@property
 	def face_normals(self):	#uniform
