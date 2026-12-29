@@ -173,11 +173,17 @@ class Accessor(Node):
 
 
 
-def inverse_bind_matrices(mesh, skin):
-	return [
-		joint.inv_global_TRS @ mesh.global_TRS
+def inverse_bind_matrices(skin):
+	mesh_global_TRS = skin.joints[0].parent.children[0].global_TRS
+	
+	result = [
+		(joint.inv_global_TRS @ mesh_global_TRS).T
 		for joint in skin.joints
 	]
+
+	#print(result)
+
+	return result
 
 
 
@@ -247,33 +253,23 @@ class GLB:
 		})
 
 	def add_skin(self, skin):
+		
+		# Hierarchy:
+		# Parent node (mesh + skin)
+		# ├── Mesh node
+		# └── Skin node (Joint 0)
+		#     └── Joint 1
+		#         └── Joint 2
+		
 		mesh = skin.joints[0].parent
 	
 		result = GLBElement(self.buffer, joints=[x.index for x in skin.joints])
 	
-		matrices = inverse_bind_matrices(mesh, skin)
+		matrices = inverse_bind_matrices(skin)
 	
 		self.resources['skins'].append(
 			result.add('inverseBindMatrices', matrices, 5126, 'MAT4')
 		)
-
-	
-	"""def add_skin(self, skin):
-		result = GLBElement(self.buffer, joints=[x.index for x in skin.joints])
-		self.resources['skins'].append(result.add('inverseBindMatrices', [x.inv_TRS_to(skin.joints[0]).T for x in skin.joints], 5126, 'MAT4'))
-
-	def add_skin(self, skin):
-		root = skin.joints[0]
-		result = GLBElement(self.buffer, joints=[x.index for x in skin.joints])
-	
-		matrices = [
-			np.eye(4) if x is root else np.linalg.inv(x.TRS_to(root)).T
-			for x in skin.joints
-		]
-	
-		self.resources['skins'].append(
-			result.add('inverseBindMatrices', matrices, 5126, 'MAT4')
-		)"""
 	
 	def add_animation(self, animations, fps=30, interpolation='CUBICSPLINE', name='Animation'):
 		"""
