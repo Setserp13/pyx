@@ -238,12 +238,18 @@ class GLB:
 			'primitives': [result]
 		})
 
+	def inverse_bind_matrices(mesh, skin):
+		return [
+			joint.inv_global_TRS @ mesh.global_TRS
+			for joint in skin.joints
+		]
+	
 	def add_skin(self, skin):
 		mesh = skin.joints[0].parent
 	
 		result = GLBElement(self.buffer, joints=[x.index for x in skin.joints])
 	
-		matrices = [ np.eye(4) for x in skin.joints ]
+		matrices = inverse_bind_matrices(mesh, skin)
 	
 		self.resources['skins'].append(
 			result.add('inverseBindMatrices', matrices, 5126, 'MAT4')
