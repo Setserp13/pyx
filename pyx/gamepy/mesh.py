@@ -239,9 +239,17 @@ class GLB:
 		})
 
 	def add_skin(self, skin):
+		mesh = skin.joints[0].parent
+	
 		result = GLBElement(self.buffer, joints=[x.index for x in skin.joints])
+	
+		matrices = [
+			x.inv_TRS_to(mesh).T
+			for x in skin.joints
+		]
+	
 		self.resources['skins'].append(
-			result.add('inverseBindMatrices', [x.inv_TRS.T for x in skin.joints], 5126, 'MAT4')
+			result.add('inverseBindMatrices', matrices, 5126, 'MAT4')
 		)
 
 	
