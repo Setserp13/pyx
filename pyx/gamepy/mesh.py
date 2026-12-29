@@ -268,12 +268,13 @@ class GLB:
 		})
 	
 	def add_skin(self, skin):
-		root = skin.joints[0]
 		result = GLBElement(self.buffer, joints=[x.index for x in skin.joints])
 	
-		matrices = [np.eye(4) if x is root else x.inv_TRS_to(root).T for x in skin.joints]
+		matrices = [np.linalg.inv(x.TRS_to(None)) for x in skin.joints]
 	
-		self.resources['skins'].append(result.add('inverseBindMatrices', matrices, 5126, 'MAT4'))
+		self.resources['skins'].append(
+			result.add('inverseBindMatrices', matrices, 5126, 'MAT4')
+		)
 	
 	def add_animation(self, animations, fps=30, interpolation='CUBICSPLINE', name='Animation'):
 		"""
