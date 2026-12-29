@@ -415,6 +415,14 @@ def spherical_to_cartesian(r, theta, phi):	#radius r, inclination θ, azimuth φ
 	z = r * np.cos(theta)
 	return np.array([x, y, z])
 
+def cylindrical_to_cartesian(r, theta, z=0):
+	return np.array([*polar_to_cartesian(r, theta), z])
+
+def cartesian_to_cylindrical(x, y, z):
+	return np.array([*cartesian_to_polar(x, y), z])
+
+
+
 #def random_on_sphere(r): return spherical_to_cartesian(r, random.uniform(0, 2 * math.pi), random.uniform(0, 2 * math.pi))
 #def random_in_sphere(r): return random_on_sphere(lerp(0., r, math.sqrt(random.random())))	#random.uniform(0, r))
 def random_on_sphere(r):
