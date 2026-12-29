@@ -781,7 +781,7 @@ class ball(shape):
 	def point_at(self, coords):  # coords: normalized coordinates in [0, 1] (first component = radius, remaining components = hyperspherical angles)
 		coords = np.asarray(coords, dtype=float)
 
-		r = self.radius * coords[0] ** (1 / self.ndim)
+		r = self.radius * coords[0] ** (1 / self.dim)
 
 		angles = coords[1:] * np.pi
 		angles[-1] *= 2
