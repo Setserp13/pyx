@@ -247,7 +247,7 @@ class GLB:
 		result = GLBElement(self.buffer, joints=[x.index for x in skin.joints])
 	
 		matrices = [
-			np.linalg.inv(x.TRS_to(root.parent)).T
+			np.eye(4) if x is root else np.linalg.inv(x.TRS_to(root)).T
 			for x in skin.joints
 		]
 	
