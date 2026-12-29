@@ -383,22 +383,6 @@ class Transform(Node):
 	@property
 	def inv_global_TRS(self): return np.linalg.inv(self.global_TRS)
 
-	def TRS_to(self, parent):
-		result = self.TRS
-		node = self.parent
-	
-		while node is not None and node != parent:
-			result = node.TRS @ result
-			node = node.parent
-	
-		#if node != parent:
-		#	raise ValueError("The specified node is not an ancestor")
-	
-		return result
-
-	
-	def inv_TRS_to(self, parent): return np.linalg.inv(self.TRS_to(parent))
-
 	@property
 	def TRS(self):	#local transformation matrix
 		#print(self.T, self.R, self.S)
