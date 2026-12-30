@@ -778,14 +778,19 @@ class ball(shape):
 
 		return self.center + direction * self.radius
 
-	def point_at(self, coords):  # coords: normalized coordinates in [0, 1] (first component = radius, remaining components = hyperspherical angles)
+	def point_at(self, coords):
+		# Normalized coordinates: [radius, angle_0, ..., angle_n]
+	
 		coords = np.asarray(coords, dtype=float)
-
-		r = self.radius * coords[0] ** (1 / self.dim)
-
+	
+		r = self.radius * coords[0]
+	
+		if self.dim == 1:
+			return self.center + np.array([r if coords[1] >= 0.5 else -r])
+	
 		angles = coords[1:] * np.pi
-		angles[-1] *= 2
-
+		angles[-1] *= 2.0
+	
 		return self.center + npx.hyperspherical_to_cartesian(r, angles)
 
 	def normal_at(self, point):  # Returns the outward normal (not normalized)
