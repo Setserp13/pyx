@@ -1253,9 +1253,12 @@ class line(points, curve):	#start = self[0], end = self[1]
 	@property
 	def midpoint(self): return np.mean(self, axis=0)
 
-	@property #in XY-plane	#return left normal
-	def normal(self): return np.array([-self.direction[1], self.direction[0]])
+	#@property #in XY-plane	#return left normal
+	#def normal(self): return np.array([-self.direction[1], self.direction[0]])
 
+	@property #in XY-plane	#return right normal	# Points outward for counterclockwise (CCW) polygons and inward for clockwise (CW) polygons.
+	def normal(self): rreturn np.array([self.direction[1], -self.direction[0]])
+	
 	@property	#angle of inclination, from x-axis
 	def angle(self): return math.atan2(self.vector[1], self.vector[0])
 
