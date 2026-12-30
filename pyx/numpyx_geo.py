@@ -800,13 +800,27 @@ class ball(shape):
 		return npx.normalize(self.normal_at(point))
 
 	def surface_points(self, subdivisions=16):
+		# One subdivision count for each hyperspherical angle
 		subdivisions = np.broadcast_to(subdivisions, self.dim - 1)
 	
+		# Generate angular coordinates:
+		# - First angles span [0, 1], including both endpoints (0 to pi).
+		# - The last angle spans [0, 1), excluding the endpoint (0 to 2*pi),
+		#   because 0 and 2*pi represent the same direction.
+		ranges = [
+			np.linspace(0.0, 1.0, n + 1)
+			for n in subdivisions[:-1]
+		]
+	
+		ranges.append(
+			np.linspace(0.0, 1.0, subdivisions[-1], endpoint=False)
+		)
+	
+		# Generate the Cartesian product of all angular combinations
+		# and evaluate each point on the sphere's surface (normalized radius = 1).
 		return [
 			self.point_at([1.0, *angles])
-			for angles in itertools.product(
-				*(np.linspace(0.0, 1.0, n + 1) for n in subdivisions)
-			)
+			for angles in itertools.product(*ranges)
 		]
 
 
