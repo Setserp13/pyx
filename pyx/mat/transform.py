@@ -430,6 +430,12 @@ class Transform(Node):
 	@property
 	def global_basis(self):	# BASIS (n×n matrix of world axes) -> upper-left n×n
 		return self.global_TRS[:self.dim, :self.dim]
+
+	@property
+	def axis(self, index): return self.basis[:, index]
+
+	@property
+	def global_axis(self, index): return self.global_basis[:, index]
 	
 	@property
 	def matrix(self): return self.TRS
