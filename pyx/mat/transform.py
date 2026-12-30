@@ -186,27 +186,27 @@ class quaternion(np.ndarray):
 
 	@staticmethod
 	def align_vector(local_vec, world_vec):
-		# Normalizar
 		a = npx.normalize(local_vec)
 		b = npx.normalize(world_vec)
 	
-		# Caso especial: já alinhados
-		dot = np.dot(a, b)
-		if dot > 0.999999:
-			return quaternion([1., 0., 0., 0.])  # identity
+		dot = np.clip(np.dot(a, b), -1.0, 1.0)
+		cross = np.cross(a, b)
 	
-		# Caso especial: opostos → rotação 180° em qualquer eixo perpendicular
 		if dot < -0.999999:
-			axis = npx.normalize(np.cross(a, np.array([1, 0, 0])))
-			if np.linalg.norm(axis) < 1e-6:
-				axis = npx.normalize(np.cross(a, np.array([0, 1, 0])))
-			return quaternion.from_axis_angle(axis, np.pi)
+			# Opposite vectors: choose an arbitrary perpendicular axis
+			axis = np.cross(a, [1., 0., 0.])
 	
-		axis = npx.normalize(np.cross(a, b))	# Eixo = perpendicular entre A e B
-		angle = np.arccos(np.clip(dot, -1.0, 1.0))	# Ângulo = distância angular entre os vetores
-		return quaternion.from_axis_angle(axis, angle)	# Quaternion final
+			if np.linalg.norm(axis) < 1e-6:
+				axis = np.cross(a, [0., 1., 0.])
+	
+			return quaternion.from_axis_angle(npx.normalize(axis), np.pi)
+	
+		return quaternion(npx.normalize(np.array([
+			*cross,
+			1.0 + dot
+		])))
 
-quaternion.identity = quaternion([1., 0., 0., 0.])
+quaternion.identity = quaternion([0., 0., 0., 1.])
 
 
 class Basis(np.ndarray):
