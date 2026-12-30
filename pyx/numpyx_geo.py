@@ -1739,25 +1739,25 @@ class angle(points):	#list):
 
 
 def orthonormal_frame(point, normal, reference=None):
-	# Normal must be a normalized vector.
 
-	# Reference determines the orientation of local X around the normal.
+	normal = np.asarray(normal, dtype=float)
+	#normal /= np.linalg.norm(normal)	# Normal must be a normalized vector.
+
 	if reference is None:
 		reference = np.eye(3)[np.argmin(np.abs(normal))]
 
-	u = np.asarray(reference, dtype=float)
+	u = np.array(reference, dtype=float, copy=True)
 	u -= normal * np.dot(u, normal)
 	u /= np.linalg.norm(u)
 
 	v = np.cross(normal, u)
 
-	# Local X = u, Y = v, Z = normal.
+	basis = np.column_stack((u, v, normal))	# Local X = u, Y = v, Z = normal.
+
 	node = Node3D(position=point)
-	node.euler = quaternion.from_matrix(np.column_stack((u, v, normal))).to_euler()
+	node.euler = quaternion.from_matrix(basis).to_euler()
 
 	return node
-
-
 
 class polyline(points, curve):
 
