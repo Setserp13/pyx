@@ -272,7 +272,8 @@ class GLB:
 		)
 	
 
-	def add_animation(self, animations, fps=30, interpolation='CUBICSPLINE', name='Animation'):
+
+	def add_animation(self, animations, fps=30, interpolation='LINEAR', name='Animation'):
 		property_map = {
 			'position': ('translation', 'VEC3', 3),
 			'translation': ('translation', 'VEC3', 3),
@@ -298,6 +299,9 @@ class GLB:
 			if property not in property_map:
 				raise ValueError(f'Unsupported property: {property}')
 	
+			if target.index is None:
+				raise ValueError('Animation target has no GLB node index.')
+	
 			path, value_type, dimensions = property_map[property]
 	
 			count = max(1, int(np.ceil(animation.duration * fps)))
@@ -305,7 +309,7 @@ class GLB:
 				np.linspace(0, animation.duration, count + 1)
 				if animation.duration > 0 else np.array([0.0])
 			)
-			times = local_times + animation.start_time - origin
+			times = np.asarray(local_times + animation.start_time - origin, dtype='<f4')
 	
 			start = animation.start
 			if start is None:
@@ -323,10 +327,10 @@ class GLB:
 				progress = 1.0 if animation.duration == 0 else np.clip(t / animation.duration, 0, 1)
 				progress = animation.ease(progress)
 	
-				if animation.value_function:
-					value = animation.value_function(progress)
-				else:
-					value = npx.lerp(start, end, progress)
+				value = (
+					animation.value_function(progress)
+					if animation.value_function else npx.lerp(start, end, progress)
+				)
 	
 				value = np.asarray(value, dtype=float)
 	
@@ -337,13 +341,10 @@ class GLB:
 	
 			values = np.asarray(values)
 	
-			# Keep quaternion signs consistent.
 			if property == 'rotation':
 				for i in range(1, len(values)):
 					if np.dot(values[i - 1], values[i]) < 0:
 						values[i] *= -1
-	
-			times = np.asarray(times, dtype='<f4')
 	
 			padding = -len(self.buffer.bytes) % 4
 			if padding:
@@ -354,7 +355,6 @@ class GLB:
 	
 			accessors = self.gltf()['accessors']
 			input_index = len(accessors) - 1
-	
 			accessors[input_index]['min'] = [float(times.min())]
 			accessors[input_index]['max'] = [float(times.max())]
 	
@@ -401,6 +401,7 @@ class GLB:
 	
 		self.resources['animations'].append(result)
 		return result
+
 
 
 
