@@ -271,137 +271,6 @@ class GLB:
 			result.add('inverseBindMatrices', matrices, 5126, 'MAT4')
 		)
 	
-
-
-	"""def add_animation(self, animations, fps=30, interpolation='LINEAR', name='Animation'):
-		property_map = {
-			'position': ('translation', 'VEC3', 3),
-			'translation': ('translation', 'VEC3', 3),
-			'scale': ('scale', 'VEC3', 3),
-			'rotation': ('rotation', 'VEC4', 4),
-		}
-	
-		animations = [a for a in animations if isinstance(a, PropertyTweener)]
-	
-		if not animations:
-			return None
-	
-		if interpolation not in ('LINEAR', 'STEP', 'CUBICSPLINE'):
-			raise ValueError('Invalid interpolation.')
-	
-		origin = min(a.start_time for a in animations)
-		samplers, channels = [], []
-	
-		for animation in animations:
-			target = animation.target
-			property = animation.property
-	
-			if property not in property_map:
-				raise ValueError(f'Unsupported property: {property}')
-	
-			if target.index is None:
-				raise ValueError('Animation target has no GLB node index.')
-	
-			path, value_type, dimensions = property_map[property]
-	
-			count = max(1, int(np.ceil(animation.duration * fps)))
-			local_times = (
-				np.linspace(0, animation.duration, count + 1)
-				if animation.duration > 0 else np.array([0.0])
-			)
-			times = np.asarray(local_times + animation.start_time - origin, dtype='<f4')
-	
-			start = animation.start
-			if start is None:
-				start = generic.get(target, property)
-	
-			start = np.asarray(start, dtype=float)
-			end = np.asarray(animation.end, dtype=float)
-	
-			if start.shape != (dimensions,) or end.shape != (dimensions,):
-				raise ValueError(f'{property} must have {dimensions} components.')
-	
-			values = []
-	
-			for t in local_times:
-				progress = 1.0 if animation.duration == 0 else np.clip(t / animation.duration, 0, 1)
-				progress = animation.ease(progress)
-	
-				value = (
-					animation.value_function(progress)
-					if animation.value_function else npx.lerp(start, end, progress)
-				)
-	
-				value = np.asarray(value, dtype=float)
-	
-				if property == 'rotation':
-					value = npx.normalize(value)
-	
-				values.append(value)
-	
-			values = np.asarray(values)
-	
-			if property == 'rotation':
-				for i in range(1, len(values)):
-					if np.dot(values[i - 1], values[i]) < 0:
-						values[i] *= -1
-	
-			padding = -len(self.buffer.bytes) % 4
-			if padding:
-				self.buffer.append(b'\x00' * padding)
-	
-			view = self.buffer.append(times.tobytes())
-			view.append(5126, 'SCALAR')
-	
-			accessors = self.gltf()['accessors']
-			input_index = len(accessors) - 1
-			accessors[input_index]['min'] = [float(times.min())]
-			accessors[input_index]['max'] = [float(times.max())]
-	
-			if interpolation == 'CUBICSPLINE':
-				tangents = (
-					np.gradient(values, times, axis=0)
-					if len(times) > 1 else np.zeros_like(values)
-				)
-				output = np.stack([tangents, values, tangents], axis=1).reshape(-1, dimensions)
-			else:
-				output = values
-	
-			output = np.asarray(output, dtype='<f4')
-	
-			padding = -len(self.buffer.bytes) % 4
-			if padding:
-				self.buffer.append(b'\x00' * padding)
-	
-			view = self.buffer.append(output.tobytes())
-			view.append(5126, value_type)
-	
-			output_index = len(self.gltf()['accessors']) - 1
-	
-			sampler_index = len(samplers)
-			samplers.append({
-				'input': input_index,
-				'output': output_index,
-				'interpolation': interpolation
-			})
-	
-			channels.append({
-				'sampler': sampler_index,
-				'target': {
-					'node': target.index,
-					'path': path
-				}
-			})
-	
-		result = {
-			'name': name,
-			'samplers': samplers,
-			'channels': channels
-		}
-	
-		self.resources['animations'].append(result)
-		return result"""
-
 	def add_animation(self, animations, fps=30, interpolation='LINEAR', name='Animation'):
 		property_map = {
 			'position': ('translation', 'VEC3', 3),
@@ -803,8 +672,8 @@ class Skin():
 	def __init__(self, joints=None):
 		self.joints = [] if joints is None else joints	# list[ list[Node2D or Node3D] ]
 
-def skinned_mesh(mesh, skin):
-	parent = Node3D()
+def skinned_mesh(mesh, skin, parent=None):
+	parent = Node3D() if parent is Node else parent
 	mesh_node = Node3D().set(mesh=mesh, skin=skin)
 	parent.extend([mesh_node, skin.joints[0]])
 	return parent
