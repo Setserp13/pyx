@@ -271,28 +271,16 @@ class GLB:
 			result.add('inverseBindMatrices', matrices, 5126, 'MAT4')
 		)
 	
+
 	def add_animation(self, animations, fps=30, interpolation='CUBICSPLINE', name='Animation'):
-		"""
-		Export PropertyTweener objects into a glTF animation.
-	
-		Supported properties:
-			position / translation
-			scale
-		"""
-	
 		property_map = {
-			'position': ('translation', 'VEC3'),
-			'translation': ('translation', 'VEC3'),
-			'scale': ('scale', 'VEC3')
+			'position': ('translation', 'VEC3', 3),
+			'translation': ('translation', 'VEC3', 3),
+			'scale': ('scale', 'VEC3', 3),
+			'rotation': ('rotation', 'VEC4', 4),
 		}
 	
-		samplers = []
-		channels = []
-	
-		animations = [
-			a for a in animations
-			if isinstance(a, PropertyTweener)
-		]
+		animations = [a for a in animations if isinstance(a, PropertyTweener)]
 	
 		if not animations:
 			return None
@@ -301,57 +289,38 @@ class GLB:
 			raise ValueError('Invalid interpolation.')
 	
 		origin = min(a.start_time for a in animations)
+		samplers, channels = [], []
 	
 		for animation in animations:
-	
 			target = animation.target
 			property = animation.property
 	
 			if property not in property_map:
 				raise ValueError(f'Unsupported property: {property}')
 	
-			path, value_type = property_map[property]
+			path, value_type, dimensions = property_map[property]
 	
-			# Resolve node index.
-			node_index = target.index
-	
-			# Generate timestamps.
 			count = max(1, int(np.ceil(animation.duration * fps)))
-	
 			local_times = (
 				np.linspace(0, animation.duration, count + 1)
-				if animation.duration > 0
-				else np.array([0.0])
+				if animation.duration > 0 else np.array([0.0])
 			)
-	
 			times = local_times + animation.start_time - origin
 	
-			# Resolve initial and final values.
 			start = animation.start
-	
 			if start is None:
 				start = generic.get(target, property)
 	
 			start = np.asarray(start, dtype=float)
 			end = np.asarray(animation.end, dtype=float)
 	
-			if start.shape != (3,) or end.shape != (3,):
-				raise ValueError(f'{property} must have 3 components.')
+			if start.shape != (dimensions,) or end.shape != (dimensions,):
+				raise ValueError(f'{property} must have {dimensions} components.')
 	
-			# Sample animation.
 			values = []
 	
 			for t in local_times:
-	
-				if animation.duration == 0:
-					progress = 1.0
-				else:
-					progress = np.clip(
-						t / animation.duration,
-						0.0,
-						1.0
-					)
-	
+				progress = 1.0 if animation.duration == 0 else np.clip(t / animation.duration, 0, 1)
 				progress = animation.ease(progress)
 	
 				if animation.value_function:
@@ -359,47 +328,42 @@ class GLB:
 				else:
 					value = npx.lerp(start, end, progress)
 	
-				values.append(np.asarray(value, dtype=float))
+				value = np.asarray(value, dtype=float)
+	
+				if property == 'rotation':
+					value = npx.normalize(value)
+	
+				values.append(value)
 	
 			values = np.asarray(values)
 	
-			# Ensure float32 and little-endian representation.
+			# Keep quaternion signs consistent.
+			if property == 'rotation':
+				for i in range(1, len(values)):
+					if np.dot(values[i - 1], values[i]) < 0:
+						values[i] *= -1
+	
 			times = np.asarray(times, dtype='<f4')
-			values = np.asarray(values, dtype='<f4')
 	
-			# Add timestamps.
-			input_data = times.tobytes()
-	
-			# Align buffer to 4 bytes.
 			padding = -len(self.buffer.bytes) % 4
 			if padding:
 				self.buffer.append(b'\x00' * padding)
 	
-			view = self.buffer.append(input_data)
-			input_accessor = view.append(5126, 'SCALAR')
+			view = self.buffer.append(times.tobytes())
+			view.append(5126, 'SCALAR')
 	
-			input_accessor.min = [float(times.min())]
-			input_accessor.max = [float(times.max())]
+			accessors = self.gltf()['accessors']
+			input_index = len(accessors) - 1
 	
-			# Prepare output.
+			accessors[input_index]['min'] = [float(times.min())]
+			accessors[input_index]['max'] = [float(times.max())]
+	
 			if interpolation == 'CUBICSPLINE':
-	
-				if len(times) > 1:
-					tangents = np.gradient(
-						values,
-						times,
-						axis=0
-					)
-				else:
-					tangents = np.zeros_like(values)
-	
-				# glTF order:
-				# incoming tangent, value, outgoing tangent.
-				output = np.stack(
-					[tangents, values, tangents],
-					axis=1
-				).reshape(-1, 3)
-	
+				tangents = (
+					np.gradient(values, times, axis=0)
+					if len(times) > 1 else np.zeros_like(values)
+				)
+				output = np.stack([tangents, values, tangents], axis=1).reshape(-1, dimensions)
 			else:
 				output = values
 	
@@ -410,25 +374,21 @@ class GLB:
 				self.buffer.append(b'\x00' * padding)
 	
 			view = self.buffer.append(output.tobytes())
-			output_accessor = view.append(5126, value_type)
+			view.append(5126, value_type)
 	
-			# Sampler.
-			sampler_index = len(samplers)
-	
-			input_index = len(self.gltf()['accessors']) - 2
 			output_index = len(self.gltf()['accessors']) - 1
-			
+	
+			sampler_index = len(samplers)
 			samplers.append({
 				'input': input_index,
 				'output': output_index,
 				'interpolation': interpolation
 			})
 	
-			# Channel.
 			channels.append({
 				'sampler': sampler_index,
 				'target': {
-					'node': node_index,
+					'node': target.index,
 					'path': path
 				}
 			})
@@ -440,8 +400,8 @@ class GLB:
 		}
 	
 		self.resources['animations'].append(result)
-	
 		return result
+
 
 
 	def add_material(self, material):
