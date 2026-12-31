@@ -273,7 +273,7 @@ class GLB:
 	
 
 
-	def add_animation(self, animations, fps=30, interpolation='LINEAR', name='Animation'):
+	"""def add_animation(self, animations, fps=30, interpolation='LINEAR', name='Animation'):
 		property_map = {
 			'position': ('translation', 'VEC3', 3),
 			'translation': ('translation', 'VEC3', 3),
@@ -400,9 +400,106 @@ class GLB:
 		}
 	
 		self.resources['animations'].append(result)
+		return result"""
+
+	def add_animation(self, animations, fps=30, interpolation='LINEAR', name='Animation'):
+		property_map = {
+			'position': ('translation', 'VEC3', 3),
+			'translation': ('translation', 'VEC3', 3),
+			'scale': ('scale', 'VEC3', 3),
+			'rotation': ('rotation', 'VEC4', 4),
+		}
+	
+		animations = [a for a in animations if isinstance(a, PropertyTweener)]
+	
+		if not animations:
+			return None
+	
+		if interpolation not in ('LINEAR', 'STEP', 'CUBICSPLINE'):
+			raise ValueError('Invalid interpolation.')
+	
+		samplers, channels = [], []
+	
+		for animation in animations:
+			target = animation.target
+			property = animation.property
+	
+			if property not in property_map:
+				raise ValueError(f'Unsupported property: {property}')
+	
+			if target.index is None:
+				raise ValueError('Animation target has no GLB node index.')
+	
+			path, value_type, dimensions = property_map[property]
+	
+			keyframes = animation.bake(fps)
+	
+			times = np.asarray([k['time'] for k in keyframes], dtype='<f4')
+			values = np.asarray([k['value'] for k in keyframes], dtype=float)
+	
+			if values.shape != (len(times), dimensions):
+				raise ValueError(f'{property} must have {dimensions} components.')
+	
+			if property == 'rotation':
+				for i in range(1, len(values)):
+					if np.dot(values[i - 1], values[i]) < 0:
+						values[i] *= -1
+	
+			padding = -len(self.buffer.bytes) % 4
+			if padding:
+				self.buffer.append(b'\x00' * padding)
+	
+			view = self.buffer.append(times.tobytes())
+			view.append(5126, 'SCALAR')
+	
+			accessors = self.gltf()['accessors']
+			input_index = len(accessors) - 1
+			accessors[input_index]['min'] = [float(times.min())]
+			accessors[input_index]['max'] = [float(times.max())]
+	
+			if interpolation == 'CUBICSPLINE':
+				tangents = (
+					np.gradient(values, times, axis=0)
+					if len(times) > 1 else np.zeros_like(values)
+				)
+				output = np.stack([tangents, values, tangents], axis=1).reshape(-1, dimensions)
+			else:
+				output = values
+	
+			output = np.asarray(output, dtype='<f4')
+	
+			padding = -len(self.buffer.bytes) % 4
+			if padding:
+				self.buffer.append(b'\x00' * padding)
+	
+			view = self.buffer.append(output.tobytes())
+			view.append(5126, value_type)
+	
+			output_index = len(self.gltf()['accessors']) - 1
+	
+			sampler_index = len(samplers)
+			samplers.append({
+				'input': input_index,
+				'output': output_index,
+				'interpolation': interpolation
+			})
+	
+			channels.append({
+				'sampler': sampler_index,
+				'target': {
+					'node': target.index,
+					'path': path
+				}
+			})
+	
+		result = {
+			'name': name,
+			'samplers': samplers,
+			'channels': channels
+		}
+	
+		self.resources['animations'].append(result)
 		return result
-
-
 
 
 	def add_material(self, material):
