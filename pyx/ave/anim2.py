@@ -132,26 +132,47 @@ class PropertyTweener(Animation):
 		self.update.append(method)
 		return self
 
+	def value_at(self, t):	# t is progress in [0, 1]
+		if self.value_function:
+			return self.value_function(t)
+		return npx.lerp(self.start, self.end, t)
+
+	def progress_at(self, time):
+		if self.duration == 0:
+			t = 1. if time >= self.start_time else 0.
+		else:
+			t = np.clip((time - self.start_time) / self.duration, 0, 1)
+	
+		return self.ease(t)
+	
 	def _apply(self, time):
 		
 		if self.start is None:
 			self.start = generic.get(self.target, self.property)	#self.target.get_value(self.property)
 		
-		if self.duration == 0:
-			t = 1. if time >= self.start_time else 0.
-		else:
-			t = np.clip((time - self.start_time) / self.duration, 0, 1)
-		t = self.ease(t)
+		t = self.progress_at(time)
 
-		if self.value_function:
-			value = self.value_function(t)
-		else:
-			value = npx.lerp(self.start, self.end, t)
+		value = self.value_at(t)
 
 		self.update.invoke(t)
 		
 		generic.set(self.target, self.property, value)
 
+	def bake(self, fps=30):	# Sample the animation into timed keyframes for export
+		if self.start is None:
+			self.start = generic.get(self.target, self.property)
+	
+		count = max(1, int(np.ceil(self.duration * fps)))
+	
+		times = (
+			np.linspace(self.start_time, self.start_time + self.duration, count + 1)
+			if self.duration > 0 else np.array([self.start_time])
+		)
+	
+		return [
+			{'time': t, 'value': self.value_at(self.progress_at(t))}
+			for t in times
+		]
 
 class Timeline:
 	def __init__(self, fps=30, duration=None):
