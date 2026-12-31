@@ -206,6 +206,29 @@ class quaternion(np.ndarray):
 			1.0 + dot
 		])))
 
+	@staticmethod
+	def slerp(a, b, t):
+		a = quaternion(a)
+		b = quaternion(b)
+	
+		dot = np.dot(a, b)
+	
+		if dot < 0:
+			b = -b
+			dot = -dot
+	
+		if dot > .9995:
+			return quaternion(npx.normalize(a + t * (b - a)))
+	
+		theta = np.arccos(np.clip(dot, -1., 1.))
+		s = np.sin(theta)
+	
+		return quaternion(
+			np.sin((1 - t) * theta) / s * a +
+			np.sin(t * theta) / s * b
+		)
+
+
 quaternion.identity = quaternion([0., 0., 0., 1.])
 
 
