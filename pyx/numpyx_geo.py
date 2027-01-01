@@ -960,7 +960,7 @@ class ellipse(rect_like):
 
 		b = a * np.sqrt(1 - e**2)
 		size = np.array([2*a, 2*b])
-		return cls.ellipse(center, size[[orientation, 1 - orientation]])
+		return cls(center, size[[orientation, 1 - orientation]])
 
 	# =========================
 	# True anomaly from point
