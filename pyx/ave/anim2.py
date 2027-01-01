@@ -118,14 +118,10 @@ class FunctionTweener(Animation):
 		self.function.invoke(t)
 
 class PropertyAnimator(Animation):
-#class PropertyTweener(Animation):
-	#def __init__(self, target, property, start=None, end=None, start_time=0, duration=1, ease=None, value_function=None):
 	def __init__(self, target, property, start_time=0, duration=1, ease=None, value_function=None):
 		super().__init__(start_time, duration)
 		self.target = target
 		self.property = property
-		#self.start = start
-		#self.end = end
 		self.ease = ease or (lambda t: t)
 		self.value_function = value_function
 		self.update = generic.Event()
@@ -135,9 +131,6 @@ class PropertyAnimator(Animation):
 		return self
 
 	def value_at(self, t):	# t is progress in [0, 1]
-		"""if self.value_function:
-			return self.value_function(t)
-		return npx.lerp(self.start, self.end, t)"""
 		return self.value_function(t)
 
 	def progress_at(self, time):
@@ -150,9 +143,6 @@ class PropertyAnimator(Animation):
 	
 	def _apply(self, time):
 		
-		#if self.start is None:
-		#	self.start = generic.get(self.target, self.property)	#self.target.get_value(self.property)
-		
 		t = self.progress_at(time)
 
 		value = self.value_at(t)
@@ -162,8 +152,6 @@ class PropertyAnimator(Animation):
 		generic.set(self.target, self.property, value)
 
 	def bake(self, fps=30):	# Sample the animation into timed keyframes for export
-		#if self.start is None:
-		#	self.start = generic.get(self.target, self.property)
 	
 		count = max(1, int(np.ceil(self.duration * fps)))
 	
@@ -178,7 +166,7 @@ class PropertyAnimator(Animation):
 		]
 
 class PropertyTweener(PropertyAnimator):
-	def __init__(self, target, property, start=None, end=None, start_time=0, duration=1, ease=None):	#, value_function=None):
+	def __init__(self, target, property, start=None, end=None, start_time=0, duration=1, ease=None):
 
 		self.start = start
 		self.end = end
