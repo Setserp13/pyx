@@ -781,15 +781,21 @@ def torus(n, r=1.0, ring_radius=.25):
 	return flatten(np.fromfunction(lambda *index: dt(index), shape), 2)"""
 
 def grid_triangulation(cell_count, closed=(False, False)):
+	"""
+	Triangulate a regular 2D grid.
+
+	cell_count: Number of vertices along each axis.
+	closed: Whether each axis wraps around.
+	"""
 	cell_count = np.asarray(cell_count, dtype=int)
 	shape = cell_count - np.logical_not(closed)
 
-	i, j = np.indices(shape)
+	grid = npx.row_major_order(cell_count)
 
-	a = npx.column_major_order(cell_count, np.array([i, j]))
-	b = npx.column_major_order(cell_count, np.array([i, j + 1]))
-	c = npx.column_major_order(cell_count, np.array([i + 1, j + 1]))
-	d = npx.column_major_order(cell_count, np.array([i + 1, j]))
+	a = grid[:shape[0], :shape[1]]
+	b = grid[:shape[0], 1:shape[1] + 1]
+	c = grid[1:shape[0] + 1, 1:shape[1] + 1]
+	d = grid[1:shape[0] + 1, :shape[1]]
 
 	return np.stack([a, b, c, a, c, d], axis=-1).reshape(-1, 3)
 
