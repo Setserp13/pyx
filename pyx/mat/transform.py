@@ -448,12 +448,40 @@ class Transform(Node):
 
 	@property
 	def basis(self):
-		return self.TRS[:self.dim, :self.dim]
+		return self.matrix[:self.dim, :self.dim]
 
 	@property
 	def global_basis(self):	# BASIS (n×n matrix of world axes) -> upper-left n×n
-		return self.global_TRS[:self.dim, :self.dim]
+		return self.global_matrix[:self.dim, :self.dim]
 
+	@basis.setter
+	def basis(self, value):
+		M = self.matrix.copy()
+		M[:self.dim, :self.dim] = value
+		self.matrix = M
+
+	@global_basis.setter
+	def global_basis(self, value):
+		M = self.global_matrix.copy()
+		M[:self.dim, :self.dim] = value
+		self.global_matrix = M
+
+	def permute_axes(self, axes):
+		"""
+		Reorder the local coordinate axes according to the given permutation.
+	
+		Example: (0, 2, 1) swaps Y and Z.
+		"""
+		P = np.eye(self.dim)[list(axes)]
+		self.basis = self.basis @ P
+		return self
+	
+	def swap_axes(self, a, b):
+		"""Swap two local coordinate axes."""
+		axes = list(range(self.dim))
+		axes[a], axes[b] = axes[b], axes[a]
+		return self.permute_axes(axes)
+	
 	@property
 	def axes(self):
 		return [self.basis[:, i] for i in range(self.dim)]
