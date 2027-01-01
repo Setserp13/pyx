@@ -168,12 +168,15 @@ class shape(Element):
 class curve:
 	# Parametric curve
 
-	def get_point01(self, t):
+	#def get_point01(self, t):
+	#	raise NotImplementedError
+
+	def point_at(self, t):	# normalized parameter
 		raise NotImplementedError
 
 	def sample(self, steps=100):
 		return polyline(
-			[self.get_point01(t) for t in np.linspace(0., 1., steps)],	#steps + 1)],
+			[self.point_at(t) for t in np.linspace(0., 1., steps)],	#steps + 1)],
 			closed=False
 		)
 
@@ -190,13 +193,13 @@ class curve:
 		return self.sample(steps)
 
 	def get_points01(self, ts):
-		return points([self.get_point01(t) for t in ts])
+		return points([self.point_at(t) for t in ts])
 	
 	def random_points(self, n, closed=False):
 		return self.get_points01(sorted(np.random.random(n)))
 
 	def set_position(self, t, value):
-		return self + (np.asarray(value) - self.get_point01(t))
+		return self + (np.asarray(value) - self.point_at(t))
 
 	def subcurve(self, start=0.0, end=1.0):
 		start = float(start)
@@ -220,11 +223,11 @@ class curve:
 
 def connect_curves(curves):	# Translate each curve so its starting point matches the previous curve's endpoint, forming a continuous path.
 
-	current = curves[0].get_point01(1)
+	current = curves[0].point_at(1)
 
 	for i in range(1, len(curves)):
 		curves[i] = curves[i].set_position(0, current)
-		current = curves[i].get_point01(1)
+		current = curves[i].point_at(1)
 
 	return curves
 
@@ -833,7 +836,7 @@ class circle(ball, curve):	#disk
 
 	def get_point(self, theta): return npx.polar_to_cartesian(self.radius, theta) + self.center		
 
-	def get_point01(self, t): return self.get_point(t * 2 * np.pi)
+	def point_at(self, t): return self.get_point(t * 2 * np.pi)
 
 	@property
 	def perimeter(self): return self.surface_area	#self.diameter * math.pi
@@ -914,7 +917,7 @@ class ellipse(rect_like, curve):
 	def get_point(self, t):	#Standard parametric equation (centered)
 		return np.array([np.cos(t), np.sin(t)]) * self.extents + self.center
 
-	def get_point01(self, t):
+	def point_at(self, t):
 		return self.get_point(2 * np.pi * t)
 	
 	# =========================
@@ -1071,7 +1074,7 @@ class arc(curve):	#circle, curve):
 	def signed_sweep(self): return (self.delta + math.pi) % math.tau - math.pi
 
 	
-	def get_point01(self, t):
+	def point_at(self, t):
 		t = npx.clamp01(t)
 		return self.get_point(self.start + self.sweep * t)
 
@@ -1290,10 +1293,10 @@ class line(points, curve):	#start = self[0], end = self[1]
 		"""Check if two N-dimensional lines coincide."""
 		return all(point_on_line(a, x, tol) for x in b)
 
-	def get_point01(self, t): return npx.lerp(*self, t)
+	def point_at(self, t): return npx.lerp(*self, t)
 
 	def _subcurve(self, start, end):
-		return line([self.get_point01(start), self.get_point01(end)])
+		return line([self.point_at(start), self.point_at(end)])
 
 
 class segment(line):
@@ -1790,7 +1793,7 @@ class polyline(points, curve):
 	@property
 	def dual(p): return polyline([x.midpoint for x in p.edges], closed=p.closed)	#midpoint polygon
 	
-	def get_point01(self, t):
+	def point_at(self, t):
 		if not self.edges:
 			return None
 	
@@ -1807,22 +1810,22 @@ class polyline(points, curve):
 			length = x.length
 	
 			if distance <= length:
-				return x.get_point01(distance / length)
+				return x.point_at(distance / length)
 	
 			distance -= length
 	
-		return self.edges[-1].get_point01(1.)
+		return self.edges[-1].point_at(1.)
 
 	def _subcurve(self, start, end):
 	    v = np.concatenate(([0.], np.cumsum([x.length for x in self.edges])))
 	    v /= v[-1]
 	
-	    points = [self.get_point01(start)]
+	    points = [self.point_at(start)]
 	
 	    indices = np.where((v[1:-1] > start) & (v[1:-1] < end))[0] + 1
 	    points.extend(self[i] for i in indices)
 	
-	    points.append(self.get_point01(end))
+	    points.append(self.point_at(end))
 	
 	    closed = np.allclose(points[0], points[-1], atol=1e-6)
 	
@@ -2509,14 +2512,12 @@ class triangle(polyline):
 
 class bezier(points, curve):
 	
-	#def get_point(p, t):
-	def get_point01(p, t):
+	def point_at(p, t):
 		# Recursive Bézier evaluation (De Casteljau's algorithm)
 		if len(p) == 1:
 			return p[0]
 		else:
-			return (1 - t) * bezier.get_point01(p[:-1], t) + t * bezier.get_point01(p[1:], t)
-			#return (1 - t) * bezier.get_point(p[:-1], t) + t * bezier.get_point(p[1:], t)
+			return (1 - t) * bezier.point_at(p[:-1], t) + t * bezier.point_at(p[1:], t)
 
 		"""#Evaluate a Bézier curve at parameter t using Bernstein basis.
 		n = len(points) - 1
@@ -2818,7 +2819,7 @@ class path(group, curve):
 		if isinstance(item, np.ndarray) and item.ndim == 1:
 			return item
 		elif isinstance(item, curve):
-			return item.get_point01(1.)
+			return item.point_at(1.)
 
 		raise TypeError(f'Unsupported path item: {type(item).__name__}')
 
@@ -2837,7 +2838,7 @@ class path(group, curve):
 		self.closed = True
 		return self
 
-	def get_point01(self, t):
+	def point_at(self, t):
 	
 		if not self:
 			raise ValueError('Cannot evaluate an empty path.')
@@ -2863,8 +2864,8 @@ class path(group, curve):
 	
 			elif isinstance(item, curve):
 	
-				start = item.get_point01(0.0)
-				end = item.get_point01(1.0)
+				start = item.point_at(0.0)
+				end = item.point_at(1.0)
 	
 				if segments:
 					previous_end = segments[-1][2]
@@ -2917,13 +2918,13 @@ class path(group, curve):
 			if distance <= length or length == lengths[-1]:
 				local_t = distance / length if length > 0 else 0.0
 	
-				return segment[0].get_point01(
+				return segment[0].point_at(
 					np.clip(local_t, 0.0, 1.0)
 				)
 	
 			distance -= length
 	
-		return segments[-1][0].get_point01(1.0)
+		return segments[-1][0].point_at(1.0)
 	
 	def sample(self, steps=100):
 		p = []
@@ -2948,7 +2949,7 @@ class path(group, curve):
 
 	@property
 	def vertices(self):
-		return polyline([p for x in self for p in (x.get_point01(0), x.get_point01(1))], closed=self.closed)
+		return polyline([p for x in self for p in (x.point_at(0), x.point_at(1))], closed=self.closed)
 
 
 def distribute(arr, axis=0, align=.5, gap=0.0):
