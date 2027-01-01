@@ -285,7 +285,7 @@ def path_from_svg(obj): return path.parse(obj.get('d')).subpaths
 
 curve.d = property(
 	lambda self: (
-		f'M {self.get_point01(0)[0]} {self.get_point01(0)[1]} '
+		f'M {self.point_at(0)[0]} {self.point_at(0)[1]} '
 		f'{self.d_command}'
 	)
 )
@@ -331,16 +331,16 @@ def join_curves(curves, closed=False):	# Join curves and points into a single co
 	def point(p):
 		return f'{p[0]} {p[1]}'
 
-	def get_point01(element, t):
-		return element.get_point01(t) if isinstance(element, curve) else element
+	def point_at(element, t):
+		return element.point_at(t) if isinstance(element, curve) else element
 
-	start = get_point01(curves[0], 0)
+	start = point_at(curves[0], 0)
 	previous = start
 
 	result = [f'M {point(start)}']
 
 	for element in curves:
-		current = get_point01(element, 0)
+		current = point_at(element, 0)
 
 		if not np.allclose(previous, current):
 			result.append(f'L {point(current)}')
@@ -350,7 +350,7 @@ def join_curves(curves, closed=False):	# Join curves and points into a single co
 		else:
 			result.append(f'L {point(element)}')
 
-		previous = get_point01(element, 1)
+		previous = point_at(element, 1)
 
 	if closed:
 		if not np.allclose(previous, start):
