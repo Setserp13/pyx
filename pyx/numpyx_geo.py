@@ -834,9 +834,9 @@ class circle(ball, curve):	#disk
 		delta = point - self.center
 		return np.arctan2(delta[1], delta[0])
 
-	def get_point(self, theta): return npx.polar_to_cartesian(self.radius, theta) + self.center		
+	def point_at_angle(self, theta): return npx.polar_to_cartesian(self.radius, theta) + self.center		
 
-	def point_at(self, t): return self.get_point(t * 2 * np.pi)
+	def point_at(self, t): return self.point_at_angle(t * 2 * np.pi)
 
 	@property
 	def perimeter(self): return self.surface_area	#self.diameter * math.pi
@@ -845,7 +845,7 @@ class circle(ball, curve):	#disk
 	def area(self): return self.volume	#math.pi * self.radius ** 2
 
 	def tangent(self, theta):
-		p = self.get_point(theta)
+		p = self.point_at_angle(theta)
 		r = p - self.center
 		t = np.array([-r[1], r[0]])  # 90° rotation
 		return line([p, p + t])
@@ -914,11 +914,11 @@ class ellipse(rect_like, curve):
 	# =========================
 	# Parametric point
 	# =========================
-	def get_point(self, t):	#Standard parametric equation (centered)
+	def point_at_angle(self, t):	#Standard parametric equation (centered)
 		return np.array([np.cos(t), np.sin(t)]) * self.extents + self.center
 
 	def point_at(self, t):
-		return self.get_point(2 * np.pi * t)
+		return self.point_at_angle(2 * np.pi * t)
 	
 	# =========================
 	# Radius from focus (Kepler form)
@@ -1076,7 +1076,7 @@ class arc(curve):	#circle, curve):
 	
 	def point_at(self, t):
 		t = npx.clamp01(t)
-		return self.get_point(self.start + self.sweep * t)
+		return self.point_at_angle(self.start + self.sweep * t)
 
 	def contains_angle(self, a):
 		s = self.start
