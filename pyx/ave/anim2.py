@@ -198,7 +198,7 @@ class PropertyTweener(PropertyAnimator):
 		if self.start is None:
 			self.start = generic.get(self.target, self.property)
 
-		super().bake(fps)
+		return super().bake(fps)
 
 
 
