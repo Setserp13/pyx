@@ -54,9 +54,15 @@ def cross(a, b):
 		for i in range(a.size)
 	])
 
-def rescale(array, min_value=0, max_value=1):	#Rescaling (min-max normalization)	Feature scaling
-	array = np.asarray(array, dtype=float)
-	return (array - array.min()) / (array.max() - array.min()) * (max_value - min_value) + min_value
+def rescale(values, min_value=0, max_value=1):	#Rescaling (min-max normalization)	Feature scaling
+    values = np.asarray(values, dtype=float)
+    a, b = values.min(), values.max()
+
+    if a == b:
+        return np.full_like(values, min_value)
+
+    return min_value + (values - a) / (b - a) * (max_value - min_value)
+
 
 def cartesian_product(arrays, swizzle=None):
 	arrays = [np.asarray(a) for a in arrays]
