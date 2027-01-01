@@ -946,8 +946,8 @@ class ellipse(rect_like):
 		return focus + r * v
 
 	
-	@staticmethod
-	def from_a_e(a, e, center=(0, 0), orientation=0):
+	@classmethod
+	def from_a_e(cls, a, e, center=(0, 0), orientation=0):
 		"""
 		Create an ellipse from:
 			a: semi-major axis
@@ -960,7 +960,7 @@ class ellipse(rect_like):
 
 		b = a * np.sqrt(1 - e**2)
 		size = np.array([2*a, 2*b])
-		return ellipse(center=center, size=size[[orientation, 1 - orientation]])
+		return cls.ellipse(center, size[[orientation, 1 - orientation]])
 
 	# =========================
 	# True anomaly from point
