@@ -8,7 +8,7 @@ def fade(scene, obj, end, start_time, duration, start=None, ease=None):
 	k = 'attrib/opacity'
 	if start is None:
 		generic.set(obj, k, generic.get(obj, k, 1.))	# Initialize opacity to avoid None
-	scene.animate(target=obj, property=k, start=start, end=end, start_time=start_time, duration=duration, ease=ease)
+	scene.tween_property(target=obj, property=k, start=start, end=end, start_time=start_time, duration=duration, ease=ease)
 
 
 def fade_in(scene, obj, start_time, duration, ease=None):	#alpha from 0 to 1
@@ -28,7 +28,7 @@ def scale_from(scene, obj, point=None, start_time=0, duration=1, ease=None,
 	center = generic.get(obj, position_property)
 
 	animations = [
-		scene.animate(
+		scene.tween_property(
 			target=obj,
 			property=scale_property,
 			start=np.zeros_like(scale),
@@ -41,7 +41,7 @@ def scale_from(scene, obj, point=None, start_time=0, duration=1, ease=None,
 
 	if point is not None:
 		animations.append(
-			scene.animate(
+			scene.tween_property(
 				target=obj,
 				property=position_property,
 				start=point,
@@ -73,7 +73,7 @@ def shrink_to_center(scene, obj, start_time=0, duration=1, ease=None,
 
 	scale = generic.get(obj, scale_property)
 
-	return scene.animate(
+	return scene.tween_property(
 		target=obj,
 		property=scale_property,
 		start=scale,
@@ -92,7 +92,7 @@ def spin_in_from_nothing(scene, obj, start_time=0, duration=1, ease=None,
 	rotation = generic.get(obj, rotation_property)
 
 	return [
-		scene.animate(
+		scene.tween_property(
 			target=obj,
 			property=scale_property,
 			start=np.zeros_like(scale),
@@ -101,7 +101,7 @@ def spin_in_from_nothing(scene, obj, start_time=0, duration=1, ease=None,
 			duration=duration,
 			ease=ease
 		),
-		scene.animate(
+		scene.tween_property(
 			target=obj,
 			property=rotation_property,
 			start=rotation - 2 * np.pi,
@@ -118,7 +118,7 @@ def scale_in_place(scene, obj, factor=2, start_time=0, duration=1, ease=None,
 
 	scale = generic.get(obj, scale_property)
 
-	return scene.animate(
+	return scene.tween_property(
 		target=obj,
 		property=scale_property,
 		start=scale,
@@ -140,7 +140,7 @@ def draw_curve(scene, obj, start_time=0, duration=1, ease=None):
 		group.clear()
 		group.append(curve.subcurve(0, t).set(**getattr(curve, 'attrib', {})))
 
-	return scene.animate(
+	return scene.animate_property(
 		target=group,
 		property='geometry',
 		start_time=start_time,
