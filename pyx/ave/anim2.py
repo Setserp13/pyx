@@ -260,11 +260,15 @@ class Scene:
 		self.objects.extend(objects)
 		return self
 
-	def animate(self, *args, **kwargs):
+	"""def animate(self, *args, **kwargs):
 		return self.timeline.add(
 			PropertyTweener(*args, **kwargs)
-		)
+		)"""
 
+	def animate_property(self, *args, **kwargs): return self.timeline.add(PropertyAnimator(*args, **kwargs))
+
+	def tween_property(self, *args, **kwargs): return self.timeline.add(PropertyTweener(*args, **kwargs))
+	
 	def animate_function(self, *args, **kwargs):
 		return self.timeline.add(
 			FunctionTweener(*args, **kwargs)
@@ -273,19 +277,15 @@ class Scene:
 	def hold(self, target, property, value, start_time, duration):
 		"""Keep a property at a value during a time interval."""
 
-		def update(t): return value
-
-		animation = self.animate(
+		return self.animate_property(
 			target=target,
 			property=property,
 			start=value,
 			end=value,
 			start_time=start_time,
-			duration=duration
+			duration=duration,
+			value_function=lambda t: value
 		)
-
-		animation.value_function = update
-		return animation
 
 	def assign(self, target, property, value, time):
 		"""Set a property to a value at a specific time."""
@@ -298,7 +298,7 @@ class Scene:
 		for end, duration, *args in animations:
 			ease = args[0] if args else None
 
-			animation = self.animate(
+			animation = self.tween_property(
 				target=target,
 				property=property,
 				start=start,
@@ -316,24 +316,16 @@ class Scene:
 
 		return result
 
-	def follow_path(self, target, curve, property='center',
-			start_time=0, duration=1, ease=None):
+	def follow_path(self, target, curve, property='center', start_time=0, duration=1, ease=None):
 
-		def update(t):
-			setattr(target, property, curve.get_point01(t))
-
-		animation = self.animate(
+		return self.animate_property(
 			target=target,
 			property=property,
-			start=0,
-			end=1,
 			start_time=start_time,
 			duration=duration,
-			ease=ease
+			ease=ease,
+			value_function = lambda t: setattr(target, property, curve.get_point01(t))
 		)
-
-		animation.value_function = update
-		return animation
 
 	def draw(self, time=0):
 		self.timeline.apply(time)
