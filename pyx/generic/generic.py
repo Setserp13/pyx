@@ -49,7 +49,8 @@ def setattrs(obj, **kwargs):
 		setattr(obj, k, kwargs[k])
 	return obj
 
-"""class Element:
+class Element:
+	
 	def __new__(cls, *args, **kwargs):
 		obj = super().__new__(cls)
 		return Element.init(obj, **kwargs)
@@ -60,17 +61,6 @@ def setattrs(obj, **kwargs):
 
 		for k, v in kwargs.items():
 			setattr(obj, k, copy.deepcopy(v))	#v)
-
-		return obj"""
-
-class Element:
-
-	def __new__(cls, *args, **kwargs):
-		obj = super().__new__(cls)
-		obj.attrib = {}
-
-		for k, v in kwargs.items():
-			setattr(obj, k, copy.deepcopy(v))
 
 		return obj
 
