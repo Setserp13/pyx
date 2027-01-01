@@ -314,8 +314,8 @@ def elliptical_arc_d_command(self):
 		f'A {self.radius[0]} {self.radius[1]} 0 '
 		f'{int(abs(self.delta) > math.pi)} '
 		f'{int(self.delta >= 0)} '
-		f'{self.get_point(self.end)[0]} '
-		f'{self.get_point(self.end)[1]}'
+		f'{self.point_at_angle(self.end)[0]} '
+		f'{self.point_at_angle(self.end)[1]}'
 	)
 
 elliptical_arc.d_command = property(elliptical_arc_d_command)
