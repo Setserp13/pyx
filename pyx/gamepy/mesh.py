@@ -12,7 +12,7 @@ import pyx.mat.mat as mat
 import pyx.rex as rex
 from pyx.generic.node import Node
 import pyx.generic.generic as generic
-from pyx.ave.anim2 import PropertyTweener
+from pyx.ave.anim2 import PropertyAnimator, PropertyTweener
 from collections import defaultdict
 from pathlib import Path
 import shutil
@@ -279,7 +279,7 @@ class GLB:
 			'rotation': ('rotation', 'VEC4', 4),
 		}
 	
-		animations = [a for a in animations if isinstance(a, PropertyTweener)]
+		animations = [a for a in animations if isinstance(a, PropertyAnimator)]
 	
 		if not animations:
 			return None
