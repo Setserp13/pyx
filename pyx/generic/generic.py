@@ -68,6 +68,10 @@ class Element:
 	def __new__(cls, *args, **kwargs):
 		obj = super().__new__(cls)
 		obj.attrib = {}
+
+		for k, v in kwargs.items():
+			setattr(obj, k, copy.deepcopy(v))
+
 		return obj
 
 	def set(self, **kwargs):
