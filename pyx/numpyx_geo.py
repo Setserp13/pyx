@@ -851,7 +851,7 @@ class circle(ball, curve):	#disk
 		return ellipse(self.center, self.radius * np.ones(2)).apply_matrix(matrix)
 
 
-class ellipse(rect_like):
+class ellipse(rect_like, curve):
 
 	def __init__(self, center, size):
 		super().__init__(center - size * 0.5, size)
@@ -913,6 +913,9 @@ class ellipse(rect_like):
 	# =========================
 	def get_point(self, t):	#Standard parametric equation (centered)
 		return np.array([np.cos(t), np.sin(t)]) * self.extents + self.center
+
+	def get_point01(self, t):
+		return self.get_point(2 * np.pi * t)
 	
 	# =========================
 	# Radius from focus (Kepler form)
