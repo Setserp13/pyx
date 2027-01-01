@@ -201,7 +201,7 @@ from itertools import product
 from collections.abc import Iterable
 
 
-CONTAINER_TYPES = (list, tuple)
+CONTAINER_TYPES = (list, tuple, np.ndarray)
 
 
 def walk(items, depth=None, include_self=True, types=CONTAINER_TYPES):
