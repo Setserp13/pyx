@@ -782,7 +782,7 @@ def grid_triangulation(cell_count, closed=[False, False]):
 
 def plane(offset=np.zeros(2), cell_size=np.ones(2), cell_count=np.ones(2) * 10):
 	#vertices = flatten(Map([0, 0, 0], stop=[cell_count[0], 1, cell_count[1]], step=None, func=lambda *index: np.array(index)), 2)
-	vertices = [np.array([x.min[0], 0, x.min[1]]) for x in npx.grid(offset=offset, cell_size=cell_size).cells(stop=cell_count)]
+	vertices = [np.array([x.min[0], 0, x.min[1]]) for x in geo.grid(offset=offset, cell_size=cell_size).cells(stop=cell_count)]
 	uvs = [x[[0, 2]] / (cell_size * cell_count) for x in vertices]
 	#print(uvs)
 	triangles = grid_triangulation(cell_count, closed=[False, False])
