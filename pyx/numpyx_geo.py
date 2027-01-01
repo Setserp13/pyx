@@ -1099,7 +1099,7 @@ class arc(curve):	#circle, curve):
 			if self.contains_angle(a):
 				angles.append(a)
 	
-		points = [self.get_point(a) for a in angles]
+		points = [self.point_at_angle(a) for a in angles]
 		
 		return aabb(points)
 
