@@ -178,7 +178,7 @@ class PropertyAnimator(Animation):
 		]
 
 class PropertyTweener(PropertyAnimator):
-	def __init__(self, target, property, start=None, end=None, start_time=0, duration=1, ease=None, value_function=None):
+	def __init__(self, target, property, start=None, end=None, start_time=0, duration=1, ease=None):	#, value_function=None):
 
 		self.start = start
 		self.end = end
