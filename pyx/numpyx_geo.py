@@ -1064,17 +1064,17 @@ class arc(curve):	#circle, curve):
 		self.start = start
 		self.end = end
 
-	@property	#angular difference
+	@property	#Raw angular difference.
 	def delta(self): return self.end - self.start
 	
-	@property	#nonnegative angular sweep, counterclockwise, in [0,2π)
+	@property	#Counterclockwise angular sweep in [0, 2π).
 	def sweep(self): return self.delta % math.tau
 	
-	@property	#shortest signed angular difference in [−π,π)
+	@property	#Shortest signed angular difference in [-π, π).
 	def signed_sweep(self): return (self.delta + math.pi) % math.tau - math.pi
 
 	
-	def point_at(self, t):
+	def point_at(self, t):	#Get a point along the arc using normalized parameter t ∈ [0, 1].
 		t = npx.clamp01(t)
 		return self.point_at_angle(self.start + self.sweep * t)
 
