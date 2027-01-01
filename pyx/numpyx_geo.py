@@ -2528,13 +2528,13 @@ class bezier(points, curve):
 			point += binom * ((1 - t) ** (n - i)) * (t ** i) * points[i]
 		return point"""
 	
-	def get_derivative(p, t):
+	def derivative_at(p, t):
 		# Derivative of Bézier curve (based on differences between control points)
 		n = len(p) - 1
 		if n < 1:
 			raise ValueError("Need at least two points for a derivative")
 		derivative_points = [n * (p[i + 1] - p[i]) for i in range(n)]
-		return get_point(t, *derivative_points)
+		return bezier(derivative_points).derivative_at(t)
 
 
 class polybezier(points):	#composite Bézier curve or Bézier spline
