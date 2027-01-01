@@ -768,7 +768,7 @@ def torus(n, r=1.0, ring_radius=.25):
 	#print(polyline)
 	return tube(polyline, ring_radius=ring_radius, ring_segments=n)
 
-def grid_triangulation(cell_count, closed=[False, False]):
+"""def grid_triangulation(cell_count, closed=[False, False]):
 	cell_count = cell_count.astype(int)
 	def dt(index):
 		return fan_triangulate([
@@ -778,7 +778,20 @@ def grid_triangulation(cell_count, closed=[False, False]):
 			npx.column_major_order(cell_count, np.array([index[0] + 1, index[1]]))
 			])
 	shape = [cell_count[i] - (0 if closed[i] else 1) for i in range(2)]
-	return flatten(np.fromfunction(lambda *index: dt(index), shape), 2)
+	return flatten(np.fromfunction(lambda *index: dt(index), shape), 2)"""
+
+def grid_triangulation(cell_count, closed=(False, False)):
+	cell_count = np.asarray(cell_count, dtype=int)
+	shape = cell_count - np.logical_not(closed)
+
+	i, j = np.indices(shape)
+
+	a = npx.column_major_order(cell_count, np.array([i, j]))
+	b = npx.column_major_order(cell_count, np.array([i, j + 1]))
+	c = npx.column_major_order(cell_count, np.array([i + 1, j + 1]))
+	d = npx.column_major_order(cell_count, np.array([i + 1, j]))
+
+	return np.stack([a, b, c, a, c, d], axis=-1).reshape(-1, 3)
 
 def plane(offset=np.zeros(2), cell_size=np.ones(2), cell_count=np.ones(2) * 10):
 	#vertices = flatten(Map([0, 0, 0], stop=[cell_count[0], 1, cell_count[1]], step=None, func=lambda *index: np.array(index)), 2)
