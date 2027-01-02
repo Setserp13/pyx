@@ -8,6 +8,50 @@ from pyx.collectionsx import List as ls
 import random
 from itertools import permutations, product
 
+def orthogonal_complement(v, dim=None):
+	"""
+	Return an orthonormal basis for the orthogonal complement of v,
+	using the Gram–Schmidt process.
+
+	Parameters:
+		v: Input vector.
+		dim: Dimension of the vector space. Defaults to len(v).
+
+	Returns:
+		A list of dim-1 orthonormal vectors, each perpendicular to v
+		and to every other vector in the list.
+	"""
+	v = np.asarray(v, dtype=float)
+	dim = dim or len(v)
+
+	if dim > len(v):
+		raise ValueError("dim cannot exceed the vector dimension")
+
+	# Normalize the input vector.
+	v = v / np.linalg.norm(v)
+	result = []
+
+	# Use the standard basis vectors as candidates.
+	for i in range(dim):
+		u = np.eye(len(v))[i].copy()
+
+		# Remove the component parallel to the input vector.
+		u -= np.dot(u, v) * v
+
+		# Apply Gram–Schmidt against previously accepted vectors.
+		for b in result:
+			u -= np.dot(u, b) * b
+
+		# Normalize the candidate if it is not degenerate.
+		n = np.linalg.norm(u)
+		if n > 1e-10:
+			result.append(u / n)
+
+		if len(result) == dim - 1:
+			break
+
+	return result
+
 def cross(a, b):
 	"""
 	Calculate the generalized cross product of two vectors.
