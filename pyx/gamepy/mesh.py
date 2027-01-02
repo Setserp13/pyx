@@ -683,7 +683,7 @@ def skinned_mesh(mesh, skin, parent=None):
 
 #MESHING
 
-def uv_sphere(radius=1.0, stacks=16, slices=32, center=np.zeros(3)):
+"""def uv_sphere(radius=1.0, stacks=16, slices=32, center=np.zeros(3)):
 	v = []
 	uv = []
 	for theta in npx.subdivide(0.0, math.pi, stacks):
@@ -693,13 +693,13 @@ def uv_sphere(radius=1.0, stacks=16, slices=32, center=np.zeros(3)):
 	return geo.Mesh(v, geo.enlongated_faces(*([slices] * stacks)), uv)
 
 def generate_rings(polyline, ring_radius=1.0, ring_segments=16):
-	"""
-	polyline: (N,3) numpy array of 3D points
-	ring_radius: radius of the cross-sectional ring
-	ring_segments: number of points in each ring
+	
+	#polyline: (N,3) numpy array of 3D points
+	#ring_radius: radius of the cross-sectional ring
+	#ring_segments: number of points in each ring
 
-	returns: list of numpy arrays shaped (ring_segments, 3)
-	"""
+	#returns: list of numpy arrays shaped (ring_segments, 3)
+	
 	polyline = np.asarray(polyline)
 	n = len(polyline)
 
@@ -766,19 +766,7 @@ def tube(polyline, ring_radius=1.0, ring_segments=16):
 def torus(n, r=1.0, ring_radius=.25):
 	polyline = [np.array([x[0], 0.0, x[1]]) for x in npx.on_arc(n, start=0.0, size=math.pi * 2)]
 	#print(polyline)
-	return tube(polyline, ring_radius=ring_radius, ring_segments=n)
-
-"""def grid_triangulation(cell_count, closed=[False, False]):
-	cell_count = cell_count.astype(int)
-	def dt(index):
-		return fan_triangulate([
-			npx.column_major_order(cell_count, np.array([index[0], index[1]])),
-			npx.column_major_order(cell_count, np.array([index[0], index[1] + 1])),
-			npx.column_major_order(cell_count, np.array([index[0] + 1, index[1] + 1])),
-			npx.column_major_order(cell_count, np.array([index[0] + 1, index[1]]))
-			])
-	shape = [cell_count[i] - (0 if closed[i] else 1) for i in range(2)]
-	return flatten(np.fromfunction(lambda *index: dt(index), shape), 2)"""
+	return tube(polyline, ring_radius=ring_radius, ring_segments=n)"""
 
 def grid_triangulation(cell_count, closed=(False, False)):
 	"""
@@ -800,7 +788,6 @@ def grid_triangulation(cell_count, closed=(False, False)):
 	return np.stack([a, b, c, a, c, d], axis=-1).reshape(-1, 3)
 
 def plane(offset=np.zeros(2), cell_size=np.ones(2), cell_count=np.ones(2) * 10):
-	#vertices = flatten(Map([0, 0, 0], stop=[cell_count[0], 1, cell_count[1]], step=None, func=lambda *index: np.array(index)), 2)
 	vertices = [np.array([x.min[0], 0, x.min[1]]) for x in geo.grid(offset=offset, cell_size=cell_size).cells(stop=cell_count)]
 	uvs = [x[[0, 2]] / (cell_size * cell_count) for x in vertices]
 	#print(uvs)
