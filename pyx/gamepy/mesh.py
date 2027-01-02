@@ -768,13 +768,13 @@ def torus(n, r=1.0, ring_radius=.25):
 	#print(polyline)
 	return tube(polyline, ring_radius=ring_radius, ring_segments=n)"""
 
-def grid_triangulation(cell_count, closed=(False, False)):
-	"""
-	Triangulate a regular 2D grid.
+"""def grid_triangulation(cell_count, closed=(False, False)):
+	
+	#Triangulate a regular 2D grid.
 
-	cell_count: Number of vertices along each axis.
-	closed: Whether each axis wraps around.
-	"""
+	#cell_count: Number of vertices along each axis.
+	#closed: Whether each axis wraps around.
+	
 	cell_count = np.asarray(cell_count, dtype=int)
 	shape = cell_count - np.logical_not(closed)
 
@@ -785,7 +785,30 @@ def grid_triangulation(cell_count, closed=(False, False)):
 	c = grid[1:shape[0] + 1, 1:shape[1] + 1]
 	d = grid[1:shape[0] + 1, :shape[1]]
 
+	return np.stack([a, b, c, a, c, d], axis=-1).reshape(-1, 3)"""
+
+def grid_triangulation(cell_count, closed=(False, False)):
+	#Triangulate a regular 2D grid.
+
+	#cell_count: Number of vertices along each axis.
+	#closed: Whether each axis wraps around.
+	
+	cell_count = np.asarray(cell_count, dtype=int)
+	shape = cell_count - np.logical_not(closed)
+	grid = npx.row_major_order(cell_count)
+
+	i = np.arange(shape[0])[:, None]
+	j = np.arange(shape[1])[None, :]
+
+	a = grid[i, j]
+	b = grid[i, (j + 1) % cell_count[1]]
+	c = grid[(i + 1) % cell_count[0], (j + 1) % cell_count[1]]
+	d = grid[(i + 1) % cell_count[0], j]
+
 	return np.stack([a, b, c, a, c, d], axis=-1).reshape(-1, 3)
+
+
+
 
 def plane(offset=np.zeros(2), cell_size=np.ones(2), cell_count=np.ones(2) * 10):
 	vertices = [np.array([x.min[0], 0, x.min[1]]) for x in geo.grid(offset=offset, cell_size=cell_size).cells(stop=cell_count)]
